@@ -1,0 +1,8 @@
+{
+  "name": "NOMAD: Gamified Event Hub",
+  "description": "A premium full-stack platform for campus event discoverability, registration, coordinate management, badging, and web3 gamified reward models.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

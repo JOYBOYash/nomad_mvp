@@ -1,0 +1,141 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Bebas+Neue&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Oswald", "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
+  
+  /* Semantic Design Tokens */
+  --color-bg-primary: #000000;
+  --color-bg-secondary: #0a0a0a;
+  
+  --color-surface-primary: #111111;
+  --color-surface-secondary: #1e1e1e;
+  --color-surface-elevated: #2d2d2d;
+  
+  --color-border-primary: rgba(255, 255, 255, 0.08);
+  --color-border-secondary: rgba(255, 255, 255, 0.15);
+  
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #aaaaaa;
+  --color-text-muted: #666666;
+  --color-text-disabled: #444444;
+  
+  --color-brand-primary: #c9ff00; /* Neon Yellow-Green */
+  --color-brand-hover: #b1e500;
+  
+  --color-state-success: #10b981;
+  --color-state-warning: #f59e0b;
+  --color-state-danger: #ea0000;
+  --color-state-info: #3b82f6;
+
+  /* Spacing Scale Tokens */
+  --spacing-4: 0.25rem;
+  --spacing-8: 0.5rem;
+  --spacing-12: 0.75rem;
+  --spacing-16: 1rem;
+  --spacing-20: 1.25rem;
+  --spacing-24: 1.5rem;
+  --spacing-32: 2rem;
+  --spacing-40: 2.5rem;
+  --spacing-48: 3rem;
+  --spacing-64: 4rem;
+
+  /* Typography Scale Tokens */
+  --font-size-display-xl: 4.5rem;
+  --font-size-display-l: 3.75rem;
+  --font-size-heading-xl: 3rem;
+  --font-size-heading-l: 2.25rem;
+  --font-size-heading-m: 1.875rem;
+  --font-size-heading-s: 1.5rem;
+  --font-size-body-l: 1.125rem;
+  --font-size-body-m: 1rem;
+  --font-size-body-s: 0.875rem;
+  --font-size-caption: 0.75rem;
+
+  --color-brand-50: #0d1a05;
+  --color-brand-100: #142e06;
+  --color-brand-200: #27520b;
+  --color-brand-300: #428212;
+  --color-brand-400: #74cc2b;
+  --color-brand-500: #c9ff00;
+  --color-brand-600: #b1e500;
+  --color-brand-700: #8bb200;
+  --color-brand-800: #678400;
+  --color-brand-900: #556c00;
+  
+  --color-danger: #ea0000;
+}
+
+body {
+  @apply bg-[#050505] text-white antialiased font-sans;
+  background-image: radial-gradient(circle at center, #111 0%, #000 100%);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  @apply tracking-tight text-white;
+  font-family: var(--font-sans);
+}
+
+.font-bebas {
+  font-family: 'Bebas Neue', sans-serif;
+}
+
+/* Custom Scrollbar Styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-slate-100);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-slate-400);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand-500);
+}
+
+/* Micro animations */
+.hover-lift {
+  @apply transition-transform duration-300 ease-out hover:-translate-y-1 hover:shadow-lg;
+}
+
+.ticket-edge {
+  position: relative;
+}
+
+.ticket-edge::before, .ticket-edge::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  background-color: var(--color-slate-50);
+  border-radius: 50%;
+  z-index: 10;
+}
+
+.ticket-edge::before {
+  left: -12px;
+}
+
+.ticket-edge::after {
+  right: -12px;
+}
+
+.bg-danger {
+  background-color: var(--color-danger);
+}
+.text-danger {
+  color: var(--color-danger);
+}
+
+.border-dashed-side {
+  border-right: 2px dashed rgba(255, 255, 255, 0.2);
+}
+
