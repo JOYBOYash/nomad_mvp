@@ -174,5 +174,11 @@ service cloud.firestore {
       allow read: if isAuthed();
       allow write: if isAuthed();
     }
+
+    // User referrals list
+    match /userReferrals/{refId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
   }
 }
