@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Event, EventRegistration, EventCoordinator, TimelineItem, EventUpdate, TimelineItemType, UpdateType, UserReferralInfo } from '@/src/types';
 import { useAuth } from '@/src/lib/AuthContext';
 import { db } from '@/src/lib/db';
@@ -10,12 +10,18 @@ import { toast } from 'react-hot-toast';
 import { 
   Settings, Users, Calendar, Megaphone, Share2, ShieldAlert, 
   Plus, Trash2, Check, X, Shield, Clock, MapPin, Sparkles, 
-  UserPlus, ToggleLeft, ToggleRight, Loader2, Award, ArrowUpRight
+  UserPlus, ToggleLeft, ToggleRight, Loader2, Award, ArrowUpRight, ArrowLeft
 } from 'lucide-react';
 
 export function Manage() {
-  const { event, reloadEvent, isCoordinator: parentIsCoord } = useOutletContext<{ event: Event, reloadEvent: () => void, isCoordinator: boolean }>();
+  const { eventId } = useParams<{ eventId: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  
+  const [event, setEvent] = useState<Event | null>(null);
+  const [loadingEvent, setLoadingEvent] = useState(true);
+  const [isCoordinator, setIsCoordinator] = useState(false);
+  const [isCreator, setIsCreator] = useState(false);
   
   // Navigation Tabs
   const [activeTab, setActiveTab] = useState<'details' | 'registrations' | 'coordinators' | 'timeline' | 'updates' | 'referrals'>('details');
@@ -28,15 +34,56 @@ export function Manage() {
   const [loadingReferrals, setLoadingReferrals] = useState(false);
 
   // Core Event Details State
-  const [status, setStatus] = useState(event.status);
-  const [editName, setEditName] = useState(event.name);
-  const [editDescription, setEditDescription] = useState(event.description);
-  const [editCategory, setEditCategory] = useState(event.category || '');
-  const [editTags, setEditTags] = useState(event.tags?.join(', ') || '');
-  const [editLocation, setEditLocation] = useState(event.locationAddress || '');
-  const [editLat, setEditLat] = useState(event.lat?.toString() || '');
-  const [editLng, setEditLng] = useState(event.lng?.toString() || '');
+  const [status, setStatus] = useState<'Draft' | 'Upcoming' | 'Live' | 'Ended' | 'Canceled'>('Draft');
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editTags, setEditTags] = useState('');
+  const [editLocation, setEditLocation] = useState('');
+  const [editLat, setEditLat] = useState('');
+  const [editLng, setEditLng] = useState('');
   const [isUpdatingDetails, setIsUpdatingDetails] = useState(false);
+
+  const loadEvent = async () => {
+    if (!eventId) return;
+    try {
+      const e = await db.getEvent(eventId);
+      if (e) {
+        setEvent(e);
+        setIsCreator(e.creatorId === user?.id);
+        setStatus(e.status);
+        setEditName(e.name);
+        setEditDescription(e.description);
+        setEditCategory(e.category || '');
+        setEditTags(e.tags?.join(', ') || '');
+        setEditLocation(e.locationAddress || '');
+        setEditLat(e.lat?.toString() || '');
+        setEditLng(e.lng?.toString() || '');
+
+        if (user) {
+          const coords = await db.getEventCoordinators(eventId);
+          const acceptedCoord = coords.find(c => c.coordinator.userId === user.id && c.coordinator.status === 'Accepted');
+          setIsCoordinator(!!acceptedCoord);
+        }
+      } else {
+        toast.error("Event not found");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingEvent(false);
+    }
+  };
+
+  const reloadEvent = () => {
+    loadEvent();
+  };
+
+  useEffect(() => {
+    if (eventId && user) {
+      loadEvent();
+    }
+  }, [eventId, user]);
 
   // Registrations state
   const [registrations, setRegistrations] = useState<any[]>([]);
@@ -82,12 +129,14 @@ export function Manage() {
   const allCategories = ['Technology', 'Music', 'Sports', 'Art', 'Food & Drink', 'Networking', 'Other'];
 
   const loadBaseData = async () => {
+    if (!event) return;
     const b = await db.getBannedUsers(event.id);
     setBannedUsers(b);
   };
 
   // Fetch functions for tabs
   const loadRegistrations = async () => {
+    if (!event) return;
     setLoadingRegs(true);
     try {
       const regs = await db.getEventRegistrations(event.id);
@@ -100,6 +149,7 @@ export function Manage() {
   };
 
   const loadCoordinators = async () => {
+    if (!event) return;
     setLoadingCoords(true);
     try {
       const coords = await db.getEventCoordinators(event.id);
@@ -112,6 +162,7 @@ export function Manage() {
   };
 
   const loadTimeline = async () => {
+    if (!event) return;
     setLoadingTimeline(true);
     try {
       const items = await db.getEventTimeline(event.id);
@@ -124,6 +175,7 @@ export function Manage() {
   };
 
   const loadUpdates = async () => {
+    if (!event) return;
     setLoadingUpdates(true);
     try {
       const u = await db.getEventUpdates(event.id);
@@ -136,6 +188,7 @@ export function Manage() {
   };
 
   const loadReferrals = async () => {
+    if (!event) return;
     setLoadingReferrals(true);
     try {
       const refs = await db.getEventReferralLeaderboard(event.id);
@@ -149,13 +202,14 @@ export function Manage() {
 
   // Effect to load respective tab data
   useEffect(() => {
+    if (!event) return;
     loadBaseData();
     if (activeTab === 'registrations') loadRegistrations();
     if (activeTab === 'coordinators') loadCoordinators();
     if (activeTab === 'timeline') loadTimeline();
     if (activeTab === 'updates') loadUpdates();
     if (activeTab === 'referrals') loadReferrals();
-  }, [event.id, activeTab]);
+  }, [event?.id, activeTab]);
 
   // Actions: Details update
   const handleUpdateDetails = async (e: FormEvent) => {
@@ -343,6 +397,39 @@ export function Manage() {
   const approvedCount = registrations.filter(r => r.status === 'Approved').length;
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
 
+  if (loadingEvent) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center text-zinc-400">
+        <Loader2 className="animate-spin text-[#c9ff00] mb-4" size={32} />
+        <span className="text-sm font-medium">Loading Operations Hub...</span>
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center text-zinc-400">
+        <ShieldAlert className="text-red-500 mb-4" size={32} />
+        <span className="text-sm font-medium">Event Not Found</span>
+        <Button onClick={() => navigate('/')} className="mt-4 bg-[#c9ff00] text-black font-bold text-xs h-9 px-4 rounded-xl">
+          Back to Home
+        </Button>
+      </div>
+    );
+  }
+
+  if (!isCreator && !isCoordinator) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center text-zinc-400 p-6 text-center">
+        <ShieldAlert className="text-red-500 mb-4" size={32} />
+        <span className="text-sm font-medium block max-w-md">Access Denied. You do not have organizer or coordinator permissions for this event.</span>
+        <Button onClick={() => navigate(`/events/${eventId}`)} className="mt-4 bg-[#c9ff00] text-black font-bold text-xs h-9 px-4 rounded-xl">
+          Back to Event
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 text-left">
       {confirmAction && (
@@ -360,11 +447,26 @@ export function Manage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Navigation & Header */}
+      <div className="flex flex-col gap-5">
         <div>
-          <h1 className="text-2xl md:text-3xl font-sans font-bold text-white tracking-tight">Event Operations Hub</h1>
-          <p className="text-zinc-400 text-xs md:text-sm mt-1">Deploy schedules, approve participants, configure permissions, and broadcast announcements.</p>
+          <Link 
+            to={`/events/${event.id}`} 
+            className="inline-flex items-center gap-2 text-zinc-400 hover:text-white transition-all text-xs font-semibold bg-[#1A1A1A]/80 border border-[#2A2A2A] hover:border-zinc-700 px-3.5 py-2.5 rounded-xl shadow-sm"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to Event Dashboard</span>
+          </Link>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#2A2A2A]/40 pb-5">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-2xl md:text-3xl font-sans font-bold text-white tracking-tight">Event Operations Hub</h1>
+              <Badge variant="secondary" className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/20 font-mono text-[10px] uppercase font-bold tracking-wider">{event.name}</Badge>
+            </div>
+            <p className="text-zinc-400 text-xs md:text-sm mt-1">Deploy schedules, approve participants, configure permissions, and broadcast announcements.</p>
+          </div>
         </div>
       </div>
 

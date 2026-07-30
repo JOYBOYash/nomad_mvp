@@ -46,7 +46,7 @@ const EventCard = ({ event, manage = false }: { event: Event, manage?: boolean, 
         </div>
 
         <div className="mt-4 shrink-0">
-          <Link to={`/events/${event.id}`}>
+          <Link to={manage ? `/events/${event.id}/manage` : `/events/${event.id}`}>
             <Button variant={manage ? "secondary" : "primary"} className="w-full group rounded-xl">
               {manage ? <Settings size={15} className="mr-2" /> : null}
               <span>{manage ? 'Manage Event' : 'Open Event'}</span>

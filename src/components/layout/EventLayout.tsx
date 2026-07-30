@@ -169,10 +169,6 @@ export function EventLayout() {
   navItems.push({ to: `/events/${eventId}/badge`, label: 'Badge', icon: ShieldCheck });
   navItems.push({ to: `/events/${eventId}/news`, label: 'News', icon: Newspaper });
 
-  if (isCreator || isCoordinator) {
-    navItems.push({ to: `/events/${eventId}/manage`, label: 'Manage Event', icon: Settings });
-  }
-
   return (
     <div className="space-y-8">
       {/* 1. Universal Event Cover Banner */}
@@ -222,7 +218,15 @@ export function EventLayout() {
           </div>
 
           {/* Banner Action Buttons */}
-          <div className="flex gap-2.5 shrink-0 self-start md:self-auto">
+          <div className="flex gap-2.5 shrink-0 self-start md:self-auto flex-wrap">
+            {(isCreator || isCoordinator) && (
+              <Link to={`/events/${event.id}/manage`} className="shrink-0">
+                <Button className="shrink-0 bg-[#c9ff00] hover:bg-[#b1e500] text-black font-semibold text-xs h-10 px-4 rounded-xl flex items-center gap-1.5 shadow-md">
+                  <Settings size={14} className="animate-spin-slow" />
+                  <span>Manage Settings</span>
+                </Button>
+              </Link>
+            )}
             <Button 
               variant="outline" 
               size="icon" 

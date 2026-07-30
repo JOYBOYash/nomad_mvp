@@ -195,6 +195,16 @@ export function CreateEvent() {
         toast.error("Start Date cannot be later than End Date");
         return false;
       }
+      
+      // Enforce maximum event duration of 7 days (1 week)
+      const start = new Date(formState.startDate);
+      const end = new Date(formState.endDate);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      if (diffDays > 7) {
+        toast.error("Live events cannot exceed 7 days (1 week) in duration");
+        return false;
+      }
     }
     return true;
   };

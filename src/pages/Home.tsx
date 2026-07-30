@@ -375,7 +375,9 @@ export function Home() {
               )}
             </div>
             <h3 className="text-lg font-bold font-sans tracking-tight leading-tight line-clamp-1 text-white">{event.name}</h3>
-            <p className="text-zinc-400 text-sm line-clamp-2 mt-2 leading-relaxed flex-1">{event.description}</p>
+            <p className="text-zinc-400 text-sm line-clamp-1 mt-2 leading-relaxed flex-1">
+              {event.description.length > 55 ? `${event.description.slice(0, 52)}... See more` : event.description}
+            </p>
             
             <div className="mt-4 space-y-2 text-sm text-zinc-400 shrink-0">
               {event.locationAddress && (
@@ -392,7 +394,7 @@ export function Home() {
               </div>
             </div>
             <div className="mt-6 pt-4 border-t border-[#2A2A2A]/60 shrink-0">
-              <Link to={`/events/${event.id}`} className="w-full block" onClick={(e) => e.stopPropagation()}>
+              <Link to={isCreator ? `/events/${event.id}/manage` : `/events/${event.id}`} className="w-full block" onClick={(e) => e.stopPropagation()}>
                 <Button variant={hasJoined || isCreator ? "secondary" : "primary"} className="w-full rounded-xl font-bold h-10 text-xs">
                   {isCreator ? <Settings size={14} className="mr-1.5" /> : null}
                   <span>{isCreator ? 'Manage Event' : (hasJoined ? 'Open Event' : 'Get Invitation')}</span>

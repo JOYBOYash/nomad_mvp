@@ -217,7 +217,7 @@ export function Dashboard() {
 
         </div>
 
-        {/* Right 1 Column: Ambassador Hub or Creator Statistics */}
+        {/* Right 1 Column: Ambassador Hub */}
         <div className="space-y-8">
           
           {/* Ambassador Referrals Widget (Only for joined participants, if enabled) */}
@@ -330,25 +330,6 @@ export function Dashboard() {
                   </div>
                 </Card>
               )}
-            </section>
-          )}
-
-          {/* Quick Creator statistics on right column if user is Creator */}
-          {isCreator && (
-            <section className="space-y-4">
-              <h3 className="text-lg font-bold font-sans text-white flex items-center gap-2">
-                <Settings size={18} className="text-[#c9ff00]" />
-                <span>Organizer Dashboard</span>
-              </h3>
-              <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl p-5 space-y-4 text-xs">
-                <p className="text-zinc-400 leading-relaxed">You are recognized as the owner and host of this experience. Manage timeline, agendas, registrations, and publish updates in real-time.</p>
-                <Link to={`/events/${event.id}/manage`} className="block flex justify-start">
-                  <Button className="bg-[#c9ff00] hover:bg-[#b1e500] text-black font-bold h-10 rounded-xl flex items-center justify-center gap-1.5">
-                    <span>Manage Settings</span>
-                    <ArrowUpRight size={14} />
-                  </Button>
-                </Link>
-              </Card>
             </section>
           )}
 

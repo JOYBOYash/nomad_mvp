@@ -6,7 +6,7 @@ import { Button } from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
 import { 
   X, Users, User, CreditCard, Ticket, Sparkles, Loader2, 
-  CheckCircle, ShieldAlert, Award, ChevronRight, MessageSquare 
+  CheckCircle, ShieldAlert, Award, ChevronRight, MessageSquare, ArrowLeft 
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -416,24 +416,25 @@ export function RegistrationModal({ event, userId, onClose, onSuccess }: Registr
         </div>
 
         {/* Footer Navigation */}
-        <div className="border-t border-[#2A2A2A] p-5 flex justify-between gap-3 bg-[#1A1A1A]/10">
-          <div>
+        <div className="border-t border-[#2A2A2A] p-4 sm:p-5 flex items-center justify-between gap-3 bg-[#1A1A1A]/10">
+          <div className="shrink-0">
             {step > 1 && (
               <Button 
                 variant="outline" 
                 onClick={() => setStep((step - 1) as any)}
-                className="h-10 px-4 rounded-lg text-xs font-semibold"
+                className="h-10 w-10 p-0 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white bg-black/20 border-[#2A2A2A]"
+                title="Back"
               >
-                Back
+                <ArrowLeft size={16} />
               </Button>
             )}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
             <Button 
               variant="outline" 
               onClick={onClose}
-              className="h-10 px-4 rounded-lg text-xs font-semibold"
+              className="h-10 px-3 sm:px-4 rounded-lg text-xs font-semibold whitespace-nowrap bg-black/20 border-[#2A2A2A]"
             >
               Cancel
             </Button>
@@ -441,19 +442,19 @@ export function RegistrationModal({ event, userId, onClose, onSuccess }: Registr
               variant="primary" 
               onClick={handleNextStep}
               disabled={loading}
-              className="h-10 px-5 rounded-lg bg-[#c9ff00] text-black font-black text-xs flex items-center justify-center gap-1.5"
+              className="h-10 px-4 sm:px-5 rounded-lg bg-[#c9ff00] hover:bg-[#b1e500] text-black font-black text-xs flex items-center justify-center gap-1.5 whitespace-nowrap flex-1 sm:flex-initial text-center justify-center min-w-0 shadow-md"
             >
               {loading ? (
                 <>
-                  <Loader2 size={13} className="animate-spin" />
-                  <span>Processing...</span>
+                  <Loader2 size={13} className="animate-spin shrink-0" />
+                  <span className="truncate">Processing...</span>
                 </>
               ) : step === 3 || (step === 2 && !isPaid) ? (
-                <span>Complete Registration</span>
+                <span className="truncate">Complete</span>
               ) : (
                 <>
-                  <span>Continue</span>
-                  <ChevronRight size={13} />
+                  <span className="truncate">Continue</span>
+                  <ChevronRight size={13} className="shrink-0" />
                 </>
               )}
             </Button>

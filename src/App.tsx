@@ -88,7 +88,6 @@ export default function App() {
                 
                 <Route path="/events/:eventId" element={<EventLayout />}>
                   <Route index element={<Dashboard />} />
-                  <Route path="manage" element={<Manage />} />
                   <Route path="missions" element={<Missions />} />
                   <Route path="wallet" element={<Wallet />} />
                   <Route path="rewards" element={<Rewards />} />
@@ -96,6 +95,7 @@ export default function App() {
                   <Route path="badge" element={<Badge />} />
                   <Route path="news" element={<News />} />
                 </Route>
+                <Route path="/events/:eventId/manage" element={<Manage />} />
               </Route>
             </Routes>
           </Suspense>
