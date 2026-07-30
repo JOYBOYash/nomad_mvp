@@ -156,16 +156,16 @@ function EventCarousel({ events }: { events: any[] }) {
                   </p>
 
                   {/* Date & Button Row */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-                    <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-black/40 backdrop-blur-md border border-[#2A2A2A] px-3 py-1.5 rounded-lg w-fit">
+                  <div className="flex flex-row flex-wrap items-center gap-3 pt-2">
+                    <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-black/40 backdrop-blur-md border border-[#2A2A2A] px-3 py-1.5 rounded-lg shrink-0">
                       <Calendar size={13} className="text-[#c9ff00]" />
                       <span>{formatDate(event.startDate)}</span>
                     </div>
                     
-                    <Link to={`/events/${event.id}`} className="w-full sm:w-auto">
-                      <Button variant="primary" className="w-full sm:w-auto h-9 sm:h-10 px-5 text-xs font-bold rounded-xl bg-[#c9ff00] hover:bg-[#b1e500] text-black border-none flex items-center justify-center">
+                    <Link to={`/events/${event.id}`} className="shrink-0">
+                      <Button variant="primary" className="h-9 px-4 text-xs font-bold rounded-xl bg-[#c9ff00] hover:bg-[#b1e500] text-black border-none flex items-center justify-center shadow-md">
                         <span>Explore Event</span>
-                        <ArrowRight size={14} className="ml-1.5" />
+                        <ArrowRight size={14} className="ml-1.5 shrink-0" />
                       </Button>
                     </Link>
                   </div>
