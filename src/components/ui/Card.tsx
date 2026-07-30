@@ -2,12 +2,12 @@ import * as React from "react"
 import { cn } from "@/src/lib/utils"
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("ticket-edge bg-slate-100 border-none shadow-[0_4px_20px_rgba(0,0,0,0.5)]", className)} {...props} />
+  <div ref={ref} className={cn("bg-[#131313] border border-[#2A2A2A] rounded-2xl shadow-xl overflow-hidden", className)} {...props} />
 ))
 Card.displayName = "Card"
 
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex flex-col space-y-1.5 p-6 border-b border-slate-300", className)} {...props} />
+  <div ref={ref} className={cn("flex flex-col space-y-1.5 p-6 border-b border-[#2A2A2A]", className)} {...props} />
 ))
 CardHeader.displayName = "CardHeader"
 

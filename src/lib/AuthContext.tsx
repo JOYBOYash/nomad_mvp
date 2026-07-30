@@ -12,6 +12,7 @@ interface AuthContextType {
   clearPersistedLogin: () => void;
   logout: () => void;
   loading: boolean;
+  updateUser: (updates: Partial<User>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>(null!);
@@ -85,8 +86,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     sessionStorage.removeItem('nomad_session_active');
   };
 
+  const updateUser = async (updates: Partial<User>) => {
+    if (!user) return;
+    const updatedUser = await db.updateProfile(user.id, updates);
+    setUser(updatedUser);
+    localStorage.setItem('nomad_auth_user', JSON.stringify(updatedUser));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, persistedUser, login, confirmPersistedLogin, clearPersistedLogin, logout, loading }}>
+    <AuthContext.Provider value={{ user, persistedUser, login, confirmPersistedLogin, clearPersistedLogin, logout, loading, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

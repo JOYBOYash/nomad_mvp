@@ -28,10 +28,18 @@ export interface Organization {
   description: string;
   type: OrganizationType;
   logoUrl?: string;
+  coverImageUrl?: string;
   websiteUrl?: string;
+  email?: string;
+  socialTwitter?: string;
+  socialLinkedin?: string;
+  location?: string;
+  verified?: boolean;
   createdAt: string;
   ownerId: string;
   membersCount?: number;
+  members?: string[]; // User IDs of members
+  followers?: string[]; // User IDs of followers
 }
 
 export interface Event {
@@ -51,6 +59,110 @@ export interface Event {
   createdAt: string;
   updatedAt: string;
   organizationId?: string; // Links event to an organization/sponsor
+  
+  // New settings fields
+  isPaid?: boolean;
+  soloPrice?: number;
+  teamPrice?: number;
+  currency?: string;
+  discountCodes?: { code: string; discountPercent: number }[];
+  maxSeats?: number;
+  minTeamSize?: number;
+  maxTeamSize?: number;
+  visibility?: 'Public' | 'Private' | 'Invite Only';
+  registrationDeadline?: string;
+  registrationApprovalRequired?: boolean;
+  enableReferrals?: boolean;
+}
+
+export type RegistrationType = 'Solo' | 'Group' | 'Invite Only';
+export type RegistrationStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
+export type PaymentStatus = 'Free' | 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+
+export interface EventRegistration {
+  id: string;
+  userId: string;
+  eventId: string;
+  registrationType: RegistrationType;
+  status: RegistrationStatus;
+  paymentStatus: PaymentStatus;
+  referralSource?: string;
+  teamId?: string;
+  soloPrice?: number;
+  teamPrice?: number;
+  currency?: string;
+  paymentReference?: string;
+  discountCodeUsed?: string;
+  createdAt: string;
+}
+
+export interface EventTeam {
+  id: string;
+  eventId: string;
+  name: string;
+  leaderId: string;
+  memberIds: string[]; // User IDs
+  invitedIds: string[]; // User IDs (pending invitations)
+  createdAt: string;
+}
+
+export interface ReferralTier {
+  minReferrals: number;
+  rewardName: string;
+  bonusTokens: number;
+  rewardType: 'Token' | 'Badge' | 'Access';
+}
+
+export interface UserReferralInfo {
+  id: string; // userId_eventId
+  userId: string;
+  eventId: string;
+  referralCode: string;
+  visitsCount: number;
+  conversionsCount: number;
+  claimedTierIndices: number[];
+}
+
+export type TimelineItemType = 'Opening Ceremony' | 'Session' | 'Workshop' | 'Break' | 'Networking' | 'Closing Ceremony';
+
+export interface TimelineItem {
+  id: string;
+  eventId: string;
+  type: TimelineItemType;
+  title: string;
+  description: string;
+  location: string;
+  startTime: string;
+  endTime: string;
+  coordinatorId?: string;
+}
+
+export interface EventCoordinator {
+  id: string; // userId_eventId
+  eventId: string;
+  userId: string;
+  permissions: {
+    manageParticipants: boolean;
+    manageMissions: boolean;
+    manageRewards: boolean;
+    manageTimeline: boolean;
+    publishUpdates: boolean;
+    checkInParticipants: boolean;
+  };
+  status: 'Pending' | 'Accepted';
+  invitedAt: string;
+}
+
+export type UpdateType = 'General' | 'Schedule Change' | 'Emergency' | 'Mission Update' | 'Reward Update' | 'Venue Update';
+
+export interface EventUpdate {
+  id: string;
+  eventId: string;
+  title: string;
+  description: string;
+  type: UpdateType;
+  createdAt: string;
+  publishedBy: string;
 }
 
 export interface EventParticipant { id: string; eventId: string; userId: string; joinedAt: string; }
@@ -62,14 +174,6 @@ export interface Reward { id: string; eventId: string; createdBy: string; name: 
 export interface Redemption { id: string; eventId: string; rewardId: string; userId: string; status: 'Redeemed'; createdAt: string; }
 export interface ParticipationBadge { id: string; eventId: string; userId: string; badgeTitle: string; issueDate: string; confirmationText: string; imageUrl?: string; }
 export interface BannedUser { id: string; eventId: string; userId: string; reason: string; createdAt: string; }
-
-export interface EventUpdate {
-  id: string;
-  eventId: string;
-  title: string;
-  description: string;
-  createdAt: string;
-}
 
 export interface BadgeTemplate {
   id: string;
@@ -86,9 +190,11 @@ export type NotificationType =
   | 'Mission Completed'
   | 'Reward Redeemed'
   | 'Registration Approved'
+  | 'Registration Rejected'
   | 'Coordinator Invitation'
   | 'Referral Reward'
   | 'Badge Earned'
+  | 'Team Invitation'
   | 'System Announcement';
 
 export interface Notification {
@@ -101,4 +207,3 @@ export interface Notification {
   read: boolean;
   createdAt: string;
 }
-

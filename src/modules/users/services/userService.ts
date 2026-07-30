@@ -1,5 +1,5 @@
 import { User } from '@/src/types';
-import { firestoreDb } from '@/src/lib/firebase';
+import { firestoreDb, cleanPayload } from '@/src/lib/firebase';
 import { collection, doc, getDoc, getDocs, updateDoc } from 'firebase/firestore';
 import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrorHandler';
 
@@ -34,7 +34,7 @@ export const UserService = {
     const colName = 'users';
     try {
       const docRef = doc(firestoreDb, colName, userId);
-      await updateDoc(docRef, updates);
+      await updateDoc(docRef, cleanPayload(updates));
       const snap = await getDoc(docRef);
       return snap.data() as User;
     } catch (error) {

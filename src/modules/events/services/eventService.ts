@@ -1,6 +1,6 @@
 import { Event, EventParticipant, TokenTransaction, UserMission, ParticipationBadge, EventStatus, User } from '@/src/types';
 import { generateId } from '@/src/lib/utils';
-import { firestoreDb, storage } from '@/src/lib/firebase';
+import { firestoreDb, storage, cleanPayload } from '@/src/lib/firebase';
 import { collection, doc, getDoc, getDocs, setDoc, query, where, updateDoc, writeBatch, deleteDoc } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrorHandler';
@@ -60,25 +60,38 @@ export const EventService = {
   async createEvent(
     creatorId: string, name: string, description: string, startDate: string, endDate: string,
     imageUrl?: string, category?: string, tags?: string[], locationAddress?: string,
-    lat?: number, lng?: number, organizationId?: string
+    lat?: number, lng?: number, organizationId?: string, status: EventStatus = 'Upcoming',
+    extraSettings?: Partial<Event>
   ): Promise<Event> {
     const id = generateId();
     let finalImageUrl = imageUrl;
     
     try {
-      if (imageUrl && imageUrl.startsWith('data:image')) {
-        const storageRef = ref(storage, `events/${id}.jpg`);
-        await uploadString(storageRef, imageUrl, 'data_url');
-        finalImageUrl = await getDownloadURL(storageRef);
+      if (imageUrl && imageUrl.startsWith('data:image') && storage) {
+        try {
+          const storageRef = ref(storage, `events/${id}.jpg`);
+          
+          // Promise race to enforce a 3-second timeout limit on storage uploads
+          const uploadPromise = uploadString(storageRef, imageUrl, 'data_url').then(() => getDownloadURL(storageRef));
+          const timeoutPromise = new Promise<string>((_, reject) => 
+            setTimeout(() => reject(new Error("Storage upload timed out")), 3000)
+          );
+          
+          finalImageUrl = await Promise.race([uploadPromise, timeoutPromise]);
+        } catch (storageError) {
+          console.warn("Firebase storage upload failed or timed out. Falling back to compressed inline image data:", storageError);
+          finalImageUrl = imageUrl; // fallback directly to compressed inline base64 data
+        }
       }
 
       const event: Event = {
-        id, creatorId, name, description, startDate, endDate, status: 'Draft', imageUrl: finalImageUrl,
+        id, creatorId, name, description, startDate, endDate, status, imageUrl: finalImageUrl,
         category, tags: tags || [], locationAddress, lat, lng, organizationId,
-        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        ...extraSettings
       };
       
-      await setDoc(doc(firestoreDb, 'events', id), event);
+      await setDoc(doc(firestoreDb, 'events', id), cleanPayload(event));
 
       const templates = [
         { id: generateId(), eventId: id, name: 'Participant', tier: 'Participation', description: 'Awarded to all participants', imageUrl: `https://api.dicebear.com/9.x/shapes/svg?seed=Participant-${id}` },
@@ -109,7 +122,7 @@ export const EventService = {
       if (event.creatorId !== currentUserId) throw new Error("Unauthorized");
       
       const updatedData = { ...updates, updatedAt: new Date().toISOString() };
-      await updateDoc(eventRef, updatedData);
+      await updateDoc(eventRef, cleanPayload(updatedData));
       
       return { ...event, ...updatedData };
     } catch (error) {

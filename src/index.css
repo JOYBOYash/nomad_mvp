@@ -6,19 +6,19 @@
   --font-display: "Oswald", "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
   
   /* Semantic Design Tokens */
-  --color-bg-primary: #000000;
-  --color-bg-secondary: #0a0a0a;
+  --color-bg-primary: #0B0B0B;
+  --color-bg-secondary: #050505;
   
-  --color-surface-primary: #111111;
-  --color-surface-secondary: #1e1e1e;
-  --color-surface-elevated: #2d2d2d;
+  --color-surface-primary: #131313;
+  --color-surface-secondary: #1A1A1A;
+  --color-surface-elevated: #202020;
   
-  --color-border-primary: rgba(255, 255, 255, 0.08);
-  --color-border-secondary: rgba(255, 255, 255, 0.15);
+  --color-border-primary: #2A2A2A;
+  --color-border-secondary: #3A3A3A;
   
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #aaaaaa;
-  --color-text-muted: #666666;
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #D0D0D0;
+  --color-text-muted: #8A8A8A;
   --color-text-disabled: #444444;
   
   --color-brand-primary: #c9ff00; /* Neon Yellow-Green */
@@ -28,18 +28,6 @@
   --color-state-warning: #f59e0b;
   --color-state-danger: #ea0000;
   --color-state-info: #3b82f6;
-
-  /* Spacing Scale Tokens */
-  --spacing-4: 0.25rem;
-  --spacing-8: 0.5rem;
-  --spacing-12: 0.75rem;
-  --spacing-16: 1rem;
-  --spacing-20: 1.25rem;
-  --spacing-24: 1.5rem;
-  --spacing-32: 2rem;
-  --spacing-40: 2.5rem;
-  --spacing-48: 3rem;
-  --spacing-64: 4rem;
 
   /* Typography Scale Tokens */
   --font-size-display-xl: 4.5rem;
@@ -68,8 +56,8 @@
 }
 
 body {
-  @apply bg-[#050505] text-white antialiased font-sans;
-  background-image: radial-gradient(circle at center, #111 0%, #000 100%);
+  @apply bg-[#0B0B0B] text-white antialiased font-sans;
+  background-image: radial-gradient(circle at center, #131313 0%, #050505 100%);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -115,17 +103,20 @@ h1, h2, h3, h4, h5, h6 {
   transform: translateY(-50%);
   width: 24px;
   height: 24px;
-  background-color: var(--color-slate-50);
+  background-color: #0B0B0B;
   border-radius: 50%;
   z-index: 10;
+  box-sizing: border-box;
 }
 
 .ticket-edge::before {
   left: -12px;
+  border-right: 1px solid #2A2A2A;
 }
 
 .ticket-edge::after {
   right: -12px;
+  border-left: 1px solid #2A2A2A;
 }
 
 .bg-danger {

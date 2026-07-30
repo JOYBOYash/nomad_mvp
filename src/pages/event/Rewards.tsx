@@ -133,63 +133,63 @@ export function Rewards() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-slate-900">{isCreator ? 'Reward Analytics & Management' : 'Rewards'}</h1>
-          <p className="text-slate-500 mt-2">{isCreator ? 'Manage rewards and track which ones are claimed the most.' : 'Spend your tokens on exclusive event rewards.'}</p>
+          <h1 className="text-3xl font-sans font-bold text-white">{isCreator ? 'Reward Analytics & Management' : 'Rewards'}</h1>
+          <p className="text-zinc-400 mt-2">{isCreator ? 'Manage rewards and track which ones are claimed the most.' : 'Spend your tokens on exclusive event rewards.'}</p>
         </div>
         {isCreator ? (
           <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-slate-500">Sort by:</span>
-            <select className="bg-white border text-sm rounded-lg px-3 py-2 text-slate-700 outline-none focus:ring-2 focus:ring-brand-500" value={sortBy} onChange={(e) => setSortBy(e.target.value as any)}>
-              <option value="latest">Latest</option>
-              <option value="most_claimed">Most Claimed</option>
+            <span className="text-sm font-medium text-zinc-400">Sort by:</span>
+            <select className="bg-[#1A1A1A] border border-[#2A2A2A] text-sm rounded-xl px-3 py-2 text-white outline-none focus:ring-2 focus:ring-[#c9ff00]/20 cursor-pointer" value={sortBy} onChange={(e) => setSortBy(e.target.value as any)}>
+              <option value="latest" className="bg-[#131313]">Latest</option>
+              <option value="most_claimed" className="bg-[#131313]">Most Claimed</option>
             </select>
           </div>
         ) : (
-          <div className="bg-slate-100 rounded-lg px-4 py-2 w-fit flex items-center">
-            <span className="text-sm font-medium text-slate-600 mr-2">Your Balance:</span>
-            <span className="font-bold text-brand-600">{balance} TKN</span>
+          <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-2.5 w-fit flex items-center">
+            <span className="text-sm font-medium text-zinc-400 mr-2">Your Balance:</span>
+            <span className="font-bold text-[#c9ff00] font-sans">{balance} TKN</span>
           </div>
         )}
       </div>
 
       {isCreator && event.status !== 'Ended' && event.status !== 'Canceled' && (
-        <Card className="p-6 bg-slate-50 border-brand-200">
-          <h3 className="font-bold font-display text-lg mb-4">Add New Reward</h3>
-          <form onSubmit={handleAddReward} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-6 bg-[#131313] border border-[#2A2A2A] rounded-2xl animate-in fade-in duration-300">
+          <h3 className="font-bold font-sans text-lg mb-4 text-white">Add New Reward</h3>
+          <form onSubmit={handleAddReward} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Reward Name</label>
-              <input type="text" name="name" required className="w-full rounded-lg border-slate-200 p-2 border" placeholder="e.g., VIP T-Shirt"/>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Reward Name</label>
+              <input type="text" name="name" required className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#c9ff00] transition-all text-sm" placeholder="e.g., VIP T-Shirt"/>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-              <textarea name="description" required className="w-full rounded-lg border-slate-200 p-2 border" rows={2} placeholder="Reward details..."></textarea>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Description</label>
+              <textarea name="description" required className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#c9ff00] transition-all text-sm" rows={2} placeholder="Reward details..."></textarea>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Token Cost</label>
-              <input type="number" name="tokenCost" min="1" required className="w-full rounded-lg border-slate-200 p-2 border" placeholder="e.g., 200"/>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Token Cost</label>
+              <input type="number" name="tokenCost" min="1" required className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#c9ff00] transition-all text-sm" placeholder="e.g., 200"/>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Inventory (Quantity)</label>
-              <input type="number" name="inventory" min="1" required className="w-full rounded-lg border-slate-200 p-2 border" placeholder="e.g., 50"/>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Inventory (Quantity)</label>
+              <input type="number" name="inventory" min="1" required className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#c9ff00] transition-all text-sm" placeholder="e.g., 50"/>
             </div>
             <div className="md:col-span-2">
-               <label className="block text-sm font-medium text-slate-700 mb-1">Reward Image</label>
-               <div className="flex items-center space-x-4 mt-2">
+               <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Reward Image</label>
+               <div className="flex flex-col sm:flex-row sm:items-center gap-4 mt-2">
                  {newImagePreview ? (
-                    <img src={newImagePreview} className="w-32 h-20 object-cover rounded shadow-sm border border-slate-200" />
+                    <img src={newImagePreview} className="w-32 h-20 object-cover rounded-xl shadow-sm border border-[#2A2A2A]" />
                  ) : (
-                    <div className="w-32 h-20 bg-slate-200 rounded flex items-center justify-center text-slate-400 border border-dashed border-slate-300">
+                    <div className="w-32 h-20 bg-[#1A1A1A] rounded-xl flex items-center justify-center text-zinc-500 border border-dashed border-[#2A2A2A] shrink-0">
                        <span className="text-xs">No Image</span>
                     </div>
                  )}
                  <div>
-                   <input type="file" accept="image/*" onChange={handleImageChange} className="text-sm block" />
-                   <span className="text-xs text-slate-500 mt-1 block">Optimal dimensions: 800x450 (16:9 ratio)</span>
+                   <input type="file" accept="image/*" onChange={handleImageChange} className="text-xs text-zinc-400 block cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#1A1A1A] file:text-white hover:file:bg-[#202020]" />
+                   <span className="text-xs text-zinc-500 mt-2 block">Optimal dimensions: 800x450 (16:9 ratio)</span>
                  </div>
                </div>
             </div>
-            <div className="mt-2 md:col-span-2">
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <div className="mt-2 md:col-span-2 flex justify-start">
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Creating...' : 'Create Reward'}
               </Button>
             </div>
@@ -198,38 +198,38 @@ export function Rewards() {
       )}
 
       {sortedRewards.length === 0 ? (
-        <div className="p-8 border border-dashed rounded-xl text-center text-slate-500">No rewards available yet.</div>
+        <div className="p-12 border border-dashed border-[#2A2A2A] rounded-2xl text-center text-zinc-500">No rewards available yet.</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {sortedRewards.map(r => {
             const canAfford = balance >= r.tokenCost;
             const hasInventory = r.inventory > 0;
             return (
-              <Card key={r.id} className={`flex flex-col h-full ${!isCreator && !hasInventory && 'opacity-60 grayscale'}`}>
+              <Card key={r.id} className={`flex flex-col h-full bg-[#131313] border border-[#2A2A2A] rounded-2xl overflow-hidden transition-all duration-300 hover:border-zinc-700 ${!isCreator && !hasInventory && 'opacity-60 grayscale'}`}>
                 {r.imageUrl && (
-                  <div className="h-40 bg-slate-100 overflow-hidden shrink-0">
-                    <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" />
+                  <div className="h-44 bg-zinc-900 overflow-hidden shrink-0 relative border-b border-[#2A2A2A]">
+                    <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover transition-transform duration-300 hover:scale-105" />
                   </div>
                 )}
-                <CardHeader className="pb-3 border-b border-slate-100 shrink-0 flex flex-row items-center justify-between">
-                   <div className="font-bold text-brand-600 font-display flex items-center gap-1">
-                     <Badge variant="outline">{r.tokenCost} TKN</Badge>
+                <CardHeader className="pb-3 border-b border-[#2A2A2A] shrink-0 flex flex-row items-center justify-between border-none pt-4">
+                   <div className="font-bold text-[#c9ff00] font-sans flex items-center gap-1">
+                     <Badge variant="outline" className="border-[#c9ff00]/30 text-[#c9ff00] bg-[#c9ff00]/5">{r.tokenCost} TKN</Badge>
                    </div>
-                   <span className="text-xs font-medium text-slate-500">{r.inventory} left</span>
+                   <span className="text-xs font-semibold text-zinc-500">{r.inventory} left</span>
                 </CardHeader>
-                <CardContent className="pt-4 flex-1 flex flex-col">
-                  <h3 className="font-bold font-display text-lg mb-2">{r.name}</h3>
-                  <p className="text-slate-600 text-sm flex-1">{r.description}</p>
+                <CardContent className="pt-2 flex-1 flex flex-col">
+                  <h3 className="font-bold font-sans text-lg mb-2 text-white">{r.name}</h3>
+                  <p className="text-zinc-400 text-sm flex-1 leading-relaxed">{r.description}</p>
                   <div className="mt-6 shrink-0">
                     {isCreator ? (
-                      <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4">
+                      <div className="pt-4 border-t border-[#2A2A2A] grid grid-cols-2 gap-4">
                         <div>
-                          <span className="text-xs text-slate-500 block mb-1 flex items-center"><Users size={12} className="mr-1"/> Claimed</span>
-                          <span className="font-bold text-slate-900">{r.claimsCount} times</span>
+                          <span className="text-xs text-zinc-500 block mb-1 flex items-center"><Users size={12} className="mr-1"/> Claimed</span>
+                          <span className="font-bold text-white">{r.claimsCount} times</span>
                         </div>
                         <div>
-                          <span className="text-xs text-slate-500 block mb-1 flex items-center"><Coins size={12} className="mr-1"/> Spent</span>
-                          <span className="font-bold text-brand-600">{r.totalTokensSpent} TKN</span>
+                          <span className="text-xs text-zinc-500 block mb-1 flex items-center"><Coins size={12} className="mr-1"/> Spent</span>
+                          <span className="font-bold text-[#c9ff00]">{r.totalTokensSpent} TKN</span>
                         </div>
                       </div>
                     ) : (

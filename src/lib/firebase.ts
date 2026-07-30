@@ -46,5 +46,23 @@ if (isValidConfig) {
   console.warn("WARNING: Firebase configuration is missing or incomplete! Please supply actual credential values in /.env or /.env.example to enable database functions.");
 }
 
+export function cleanPayload<T = any>(obj: T): T {
+  if (obj === null || obj === undefined) return obj;
+  if (Array.isArray(obj)) {
+    return obj.map(item => cleanPayload(item)) as any;
+  }
+  if (typeof obj === 'object') {
+    const cleaned: any = {};
+    for (const key of Object.keys(obj)) {
+      const val = (obj as any)[key];
+      if (val !== undefined) {
+        cleaned[key] = cleanPayload(val);
+      }
+    }
+    return cleaned;
+  }
+  return obj;
+}
+
 export { app, auth, provider, firestoreDb, storage, isValidConfig };
 

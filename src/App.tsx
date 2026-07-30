@@ -17,6 +17,8 @@ const CalendarView = lazy(() => import('./pages/CalendarView').then(m => ({ defa
 const CreateEvent = lazy(() => import('./pages/CreateEvent').then(m => ({ default: m.CreateEvent })));
 const MyEvents = lazy(() => import('./pages/MyEvents').then(m => ({ default: m.MyEvents })));
 const Profile = lazy(() => import('./pages/Profile').then(m => ({ default: m.Profile })));
+const CreateOrganization = lazy(() => import('./pages/CreateOrganization').then(m => ({ default: m.CreateOrganization })));
+const OrganizationDetail = lazy(() => import('./pages/OrganizationDetail').then(m => ({ default: m.OrganizationDetail })));
 
 const Dashboard = lazy(() => import('./pages/event/Dashboard').then(m => ({ default: m.Dashboard })));
 const Manage = lazy(() => import('./pages/event/Manage').then(m => ({ default: m.Manage })));
@@ -81,6 +83,8 @@ export default function App() {
                 <Route path="/my-events" element={<MyEvents />} />
                 <Route path="/create-event" element={<CreateEvent />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/organizations/create" element={<CreateOrganization />} />
+                <Route path="/organizations/:orgId" element={<OrganizationDetail />} />
                 
                 <Route path="/events/:eventId" element={<EventLayout />}>
                   <Route index element={<Dashboard />} />

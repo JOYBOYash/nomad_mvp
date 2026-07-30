@@ -5,9 +5,8 @@ import { useAuth } from '../lib/AuthContext';
 import { calculateDistance } from '../lib/utils';
 import { Card, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
 import { Link } from 'react-router-dom';
-import { Calendar as CalendarIcon, MapPin } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export function CalendarView() {
@@ -71,43 +70,65 @@ export function CalendarView() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-display font-bold text-white">Events Calendar</h1>
-        <p className="text-zinc-400 mt-2">View events by date and location.</p>
+        <h1 className="text-3xl font-sans font-bold text-white">Events Calendar</h1>
+        <p className="text-zinc-400 mt-2 text-sm">View and filter events by date and location parameters.</p>
       </div>
 
-      <div className="flex flex-wrap gap-4 items-center bg-[#0c0c0c] border border-zinc-800 p-4 rounded-2xl shadow-xl">
-        <select 
-          value={filterMode} 
-          onChange={(e) => setFilterMode(e.target.value as any)}
-          className="px-4 py-2 bg-zinc-900/50 text-zinc-300 border border-zinc-800 rounded-xl focus:outline-none focus:border-brand-500 cursor-pointer transition-all hover:bg-zinc-900"
-        >
-          <option value="All">All Events</option>
-          <option value="Joined">My Joined Events</option>
-          <option value="Nearby">Nearby ({'<50km'})</option>
-        </select>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#131313] border border-[#2A2A2A] p-4 rounded-2xl shadow-xl max-w-xl">
+        <div className="relative w-full">
+          <select 
+            value={filterMode} 
+            onChange={(e) => setFilterMode(e.target.value as any)}
+            className="w-full appearance-none px-4 py-3 bg-[#1A1A1A] text-white border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00]/40 cursor-pointer transition-all hover:bg-[#202020] text-sm pr-10"
+          >
+            <option value="All" className="bg-[#131313] text-white">All Events</option>
+            <option value="Joined" className="bg-[#131313] text-white">My Joined Events</option>
+            <option value="Nearby" className="bg-[#131313] text-white">Nearby ({'<50km'})</option>
+          </select>
+          <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-zinc-500">
+             <ChevronDown size={16} />
+          </div>
+        </div>
         
-        <select 
-          value={selectedCategory} 
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="px-4 py-2 bg-zinc-900/50 text-zinc-300 border border-zinc-800 rounded-xl focus:outline-none focus:border-brand-500 cursor-pointer transition-all hover:bg-zinc-900"
-        >
-          <option value="">All Categories</option>
-          {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
+        <div className="relative w-full">
+          <select 
+            value={selectedCategory} 
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="w-full appearance-none px-4 py-3 bg-[#1A1A1A] text-white border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00]/40 cursor-pointer transition-all hover:bg-[#202020] text-sm pr-10"
+          >
+            <option value="" className="bg-[#131313] text-white">All Categories</option>
+            {allCategories.map(c => <option key={c} value={c} className="bg-[#131313] text-white">{c}</option>)}
+          </select>
+          <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-zinc-500">
+             <ChevronDown size={16} />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-1 p-6 h-fit sticky top-24 bg-[#0c0c0c] border border-zinc-800 rounded-2xl">
+        <Card className="lg:col-span-1 p-6 h-fit sticky top-24 bg-[#131313] border border-[#2A2A2A] rounded-2xl">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-lg font-bold font-display text-white">{selectedDate.toLocaleString('default', { month: 'long', year: 'numeric' })}</h2>
+            <h2 className="text-base font-bold font-sans text-white uppercase tracking-wider">{selectedDate.toLocaleString('default', { month: 'long', year: 'numeric' })}</h2>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1))}>&lt;</Button>
-              <Button variant="outline" size="sm" onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1))}>&gt;</Button>
+              <button 
+                type="button"
+                className="w-8 h-8 rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] hover:bg-[#202020] hover:border-[#c9ff00] text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-95" 
+                onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1))}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button 
+                type="button"
+                className="w-8 h-8 rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] hover:bg-[#202020] hover:border-[#c9ff00] text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-95" 
+                onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1))}
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
           </div>
           
-          <div className="grid grid-cols-7 gap-1 text-center text-sm mb-2">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <div key={d} className="font-medium text-zinc-500">{d}</div>)}
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold uppercase tracking-wider text-zinc-600 mb-2">
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <div key={d}>{d}</div>)}
           </div>
           
           <div className="grid grid-cols-7 gap-1">
@@ -126,11 +147,12 @@ export function CalendarView() {
               return (
                 <button 
                   key={d} 
+                  type="button"
                   onClick={() => setSelectedDate(date)}
-                  className={`aspect-square flex items-center justify-center rounded-lg text-sm transition-all relative ${isSelected ? 'bg-brand-500 text-black font-bold shadow-md' : 'hover:bg-zinc-900 text-zinc-300'}`}
+                  className={`aspect-square flex items-center justify-center rounded-lg text-xs font-semibold transition-all relative cursor-pointer ${isSelected ? 'bg-[#c9ff00] text-black font-bold shadow-md shadow-[#c9ff00]/10' : 'hover:bg-[#1A1A1A] text-zinc-300'}`}
                 >
                   {d}
-                  {hasEvents && !isSelected && <div className="absolute bottom-1 w-1 h-1 rounded-full bg-brand-500" />}
+                  {hasEvents && !isSelected && <div className="absolute bottom-1 w-1 h-1 rounded-full bg-[#c9ff00]" />}
                 </button>
               )
             })}
@@ -138,32 +160,32 @@ export function CalendarView() {
         </Card>
 
         <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-xl font-bold font-display text-white mb-4">{selectedDate.toDateString()}</h2>
+          <h2 className="text-xl font-bold font-sans text-white border-b border-[#2A2A2A] pb-3 mb-4">{selectedDate.toDateString()}</h2>
           {filteredEvents.length === 0 ? (
-            <Card className="text-center py-12 bg-zinc-900/10 border-dashed border-2 border-zinc-800 rounded-2xl">
+            <Card className="text-center py-12 bg-zinc-900/10 border-dashed border-2 border-[#2A2A2A] rounded-2xl">
               <CalendarIcon size={32} className="mx-auto text-zinc-600 mb-3" />
-              <p className="text-zinc-400">No events found matching your criteria on this date.</p>
+              <p className="text-zinc-400 text-sm">No events found matching your criteria on this date.</p>
             </Card>
           ) : (
             filteredEvents.map(({event}) => (
               <motion.div key={event.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                 <Link to={`/events/${event.id}`}>
-                  <Card className="flex flex-col sm:flex-row overflow-hidden bg-[#0c0c0c] border border-zinc-800 hover:border-brand-500/50 hover:shadow-[0_0_30px_rgba(201,255,0,0.05)] transition-all rounded-2xl">
+                  <Card className="flex flex-col sm:flex-row overflow-hidden bg-[#131313] border border-[#2A2A2A] hover:border-[#c9ff00]/40 transition-all rounded-2xl">
                     {event.imageUrl && (
-                      <div className="w-full sm:w-48 h-32 sm:h-auto shrink-0">
+                      <div className="w-full sm:w-48 h-32 sm:h-auto shrink-0 border-r border-[#2A2A2A]">
                         <img src={event.imageUrl} className="w-full h-full object-cover" alt="" />
                       </div>
                     )}
-                    <div className="p-4 flex-1">
-                      <div className="flex justify-between items-start">
-                        <h3 className="font-bold font-display text-lg text-white mb-1 line-clamp-1">{event.name}</h3>
-                        <Badge variant="secondary" className="bg-zinc-900 text-zinc-300 border border-zinc-800">{event.status}</Badge>
+                    <div className="p-5 flex-1">
+                      <div className="flex justify-between items-start gap-4">
+                        <h3 className="font-bold font-sans text-lg text-white mb-1 line-clamp-1 hover:text-[#c9ff00] transition-colors">{event.name}</h3>
+                        <Badge variant="secondary" className="bg-[#1A1A1A] text-zinc-300 border border-[#2A2A2A] shrink-0">{event.status}</Badge>
                       </div>
-                      <p className="text-sm text-zinc-400 line-clamp-2 mb-3">{event.description}</p>
+                      <p className="text-sm text-zinc-400 line-clamp-2 mt-1 mb-4 leading-relaxed">{event.description}</p>
                       
                       {event.locationAddress && (
-                         <div className="flex items-center text-xs text-zinc-500 mt-2">
-                           <MapPin size={12} className="mr-1 text-brand-500" /> {event.locationAddress}
+                         <div className="flex items-center text-xs text-zinc-500 mt-2 font-medium">
+                           <MapPin size={12} className="mr-1.5 text-[#c9ff00]" /> {event.locationAddress}
                          </div>
                       )}
                     </div>

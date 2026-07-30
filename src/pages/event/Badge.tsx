@@ -114,10 +114,10 @@ export function Badge() {
   if (isCreator) {
     return (
       <div className="space-y-8">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-             <h1 className="text-3xl font-display font-bold text-slate-900">Configure Badges</h1>
-             <p className="text-slate-500 mt-2">Set up what badges will be awarded when the event ends.</p>
+             <h1 className="text-3xl font-sans font-bold text-white">Configure Badges</h1>
+             <p className="text-zinc-400 mt-2 text-sm">Set up what badges will be awarded when the event ends.</p>
           </div>
           {event.status !== 'Ended' && event.status !== 'Canceled' && (
             <Button onClick={() => setIsAddingMode(!isAddingMode)}>
@@ -128,34 +128,34 @@ export function Badge() {
         </div>
 
         {isAddingMode && (
-           <Card className="p-6 bg-slate-50 border-brand-200 shadow-sm">
-             <h3 className="font-bold text-lg mb-4">Create Custom Badge</h3>
+           <Card className="p-6 bg-[#131313] border border-[#2A2A2A] rounded-2xl shadow-xl animate-in fade-in duration-300">
+             <h3 className="font-bold text-lg mb-4 text-white">Create Custom Badge</h3>
              <form onSubmit={handleAddCustom} className="space-y-4">
                <div>
-                 <label className="block text-sm font-medium text-slate-700 mb-1">Badge Title</label>
-                 <input type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} required className="w-full rounded-lg border-slate-200 p-2 border" placeholder="e.g., Hidden Objective Completed"/>
+                 <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Badge Title</label>
+                 <input type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} required className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#c9ff00] transition-all text-sm" placeholder="e.g., Hidden Objective Completed"/>
                </div>
                <div>
-                 <label className="block text-sm font-medium text-slate-700 mb-1">Description / Condition text</label>
-                 <input type="text" value={newDesc} onChange={e => setNewDesc(e.target.value)} required className="w-full rounded-lg border-slate-200 p-2 border" placeholder="e.g., Discovered the secret easter egg"/>
+                 <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Description / Condition text</label>
+                 <input type="text" value={newDesc} onChange={e => setNewDesc(e.target.value)} required className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#c9ff00] transition-all text-sm" placeholder="e.g., Discovered the secret easter egg"/>
                </div>
                <div>
-                 <label className="block text-sm font-medium text-slate-700 mb-1">Badge Image</label>
-                 <div className="flex items-center space-x-4">
+                 <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Badge Image</label>
+                 <div className="flex items-center space-x-4 mt-2">
                    {newImagePreview ? (
-                      <img src={newImagePreview} className="w-16 h-16 object-contain" />
+                      <img src={newImagePreview} className="w-16 h-16 object-contain rounded-xl border border-[#2A2A2A] p-1 bg-[#1A1A1A]" />
                    ) : (
-                      <div className="w-16 h-16 bg-slate-200 rounded flex items-center justify-center text-slate-400">
+                      <div className="w-16 h-16 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl flex items-center justify-center text-zinc-500">
                          <ShieldCheck size={24} />
                       </div>
                    )}
                    <div>
-                     <input type="file" accept="image/*" onChange={(e) => handleImageChange(e)} className="text-sm block" />
-                     <span className="text-xs text-slate-500 mt-1 block">Optimal dimensions: 400x400 (square)</span>
+                     <input type="file" accept="image/*" onChange={(e) => handleImageChange(e)} className="text-xs text-zinc-400 block cursor-pointer file:mr-4 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#1A1A1A] file:text-white hover:file:bg-[#202020]" />
+                     <span className="text-xs text-zinc-500 mt-2 block">Optimal dimensions: 400x400 (square)</span>
                    </div>
                  </div>
                </div>
-               <div className="flex gap-2">
+               <div className="flex gap-3 pt-2">
                  <Button type="submit">Save Badge</Button>
                  <Button type="button" variant="ghost" onClick={() => setIsAddingMode(false)}>Cancel</Button>
                </div>
@@ -165,24 +165,24 @@ export function Badge() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {templates.map(t => (
-            <Card key={t.id} className="relative overflow-hidden">
-               <div className="absolute right-0 top-0 w-24 h-24 bg-slate-50 rounded-bl-full z-0 pointer-events-none" />
+            <Card key={t.id} className="relative overflow-hidden bg-[#131313] border border-[#2A2A2A] rounded-2xl shadow-md">
+               <div className="absolute right-0 top-0 w-24 h-24 bg-zinc-900/40 rounded-bl-full z-0 pointer-events-none" />
                <CardContent className="p-6 relative z-10 space-y-4">
                   <div className="flex items-center space-x-2 mb-2">
                     <UiBadge variant={t.tier === 'Top 1' ? 'default' : t.tier === 'Top 2-5' ? 'secondary' : 'outline'}>{t.tier} Tier</UiBadge>
                   </div>
                   
                   <div className="flex space-x-4">
-                    <div className="w-16 h-16 shrink-0 relative group">
+                    <div className="w-16 h-16 shrink-0 relative group border border-[#2A2A2A] rounded-xl overflow-hidden p-1 bg-[#1A1A1A]">
                       {t.imageUrl ? (
-                        <img src={t.imageUrl} alt="Badge" className="w-16 h-16 object-contain" />
+                        <img src={t.imageUrl} alt="Badge" className="w-full h-full object-contain" />
                       ) : (
-                        <div className="w-16 h-16 bg-slate-200 rounded flex items-center justify-center text-slate-400">
+                        <div className="w-full h-full rounded flex items-center justify-center text-zinc-500">
                            <ShieldCheck size={24} />
                         </div>
                       )}
                       {event.status !== 'Ended' && (
-                        <label className="absolute inset-0 bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded text-xs font-medium text-center hover:bg-black/60 active:scale-95">
+                        <label className="absolute inset-0 bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded text-[10px] font-bold text-center uppercase tracking-wider">
                            Edit
                            <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageChange(e, t.id)} />
                         </label>
@@ -191,22 +191,22 @@ export function Badge() {
                     
                     <div className="flex-1 space-y-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Badge Name</label>
+                        <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Badge Name</label>
                         <input 
                           type="text" 
                           defaultValue={t.name}
                           onBlur={(e) => handleUpdateTemplate(t.id, e.target.value, t.description)}
-                          className="text-xl font-bold font-display w-full bg-transparent border-b border-transparent hover:border-slate-300 focus:border-brand-500 focus:outline-none transition-colors"
+                          className="text-base font-bold text-white w-full bg-transparent border-b border-transparent hover:border-zinc-800 focus:border-[#c9ff00] focus:outline-none transition-colors"
                           readOnly={event.status === 'Ended'}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
+                        <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Description</label>
                         <input 
                           type="text" 
                           defaultValue={t.description}
                           onBlur={(e) => handleUpdateTemplate(t.id, t.name, e.target.value)}
-                          className="text-sm text-slate-600 w-full bg-transparent border-b border-transparent hover:border-slate-300 focus:border-brand-500 focus:outline-none transition-colors"
+                          className="text-sm text-zinc-400 w-full bg-transparent border-b border-transparent hover:border-zinc-800 focus:border-[#c9ff00] focus:outline-none transition-colors"
                           readOnly={event.status === 'Ended'}
                         />
                       </div>
@@ -217,7 +217,7 @@ export function Badge() {
           ))}
         </div>
         {event.status === 'Ended' && (
-          <p className="text-sm text-slate-500">Event is ended. Badges are locked and have been distributed.</p>
+          <p className="text-sm text-zinc-500 text-center pt-4">Event is ended. Badges are locked and have been distributed.</p>
         )}
       </div>
     );
@@ -226,47 +226,47 @@ export function Badge() {
   return (
     <div className="space-y-8 flex flex-col items-center max-w-2xl mx-auto pt-8">
       <div className="text-center w-full">
-        <h1 className="text-3xl font-display font-bold text-slate-900">Participation Badge</h1>
-        <p className="text-slate-500 mt-2">Your verified credential for this event.</p>
+        <h1 className="text-3xl font-sans font-bold text-white">Participation Badge</h1>
+        <p className="text-zinc-400 mt-2 text-sm">Your verified digital credential for this event.</p>
       </div>
 
       {!badge && event.status !== 'Ended' ? (
-        <Card className="w-full text-center p-12 border border-dashed border-sky-300 bg-sky-50">
-          <ShieldCheck size={48} className="mx-auto text-sky-400 mb-4" />
-          <h3 className="text-lg font-bold text-sky-900">Wait until the event ends</h3>
-          <p className="text-sky-700 mt-2">Participation badges are minted automatically when the creator marks the event as ended.</p>
+        <Card className="w-full text-center p-12 border border-dashed border-[#c9ff00]/20 bg-[#c9ff00]/5 rounded-2xl">
+          <ShieldCheck size={48} className="mx-auto text-[#c9ff00] mb-4 drop-shadow-[0_0_10px_rgba(201,255,0,0.2)]" />
+          <h3 className="text-lg font-bold text-white">Wait until the event ends</h3>
+          <p className="text-zinc-400 mt-2 text-sm leading-relaxed">Participation badges are minted automatically when the creator marks the event as ended.</p>
         </Card>
       ) : !badge && event.status === 'Ended' ? (
-        <Card className="w-full text-center p-12 border border-dashed border-slate-300">
-          <ShieldCheck size={48} className="mx-auto text-slate-400 mb-4" />
-          <h3 className="text-lg font-bold text-slate-900">No badge found</h3>
-          <p className="text-slate-500 mt-2">No badge was issued for you in this event.</p>
+        <Card className="w-full text-center p-12 border border-dashed border-[#2A2A2A] bg-[#131313] rounded-2xl">
+          <ShieldCheck size={48} className="mx-auto text-zinc-500 mb-4" />
+          <h3 className="text-lg font-bold text-white">No badge found</h3>
+          <p className="text-zinc-400 mt-2 text-sm">No badge was issued for you in this event.</p>
         </Card>
       ) : badge ? (
         <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full">
-          <Card className="w-full p-8 sm:p-12 text-center bg-gradient-to-b from-brand-900 to-slate-900 text-white border-none shadow-2xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+          <Card className="w-full p-8 sm:p-12 text-center bg-gradient-to-b from-[#181818] to-[#0d0d0d] border border-[#2A2A2A] text-white rounded-2xl shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none text-[#c9ff00]">
                <ShieldCheck size={200} />
             </div>
             
             {badge.imageUrl ? (
-              <img src={badge.imageUrl} alt={badge.badgeTitle} className="w-24 h-24 mx-auto mb-6 relative z-10" />
+              <img src={badge.imageUrl} alt={badge.badgeTitle} className="w-24 h-24 mx-auto mb-6 relative z-10 p-1 border border-[#2A2A2A] rounded-full bg-[#1A1A1A] object-contain shadow-lg" />
             ) : (
-              <ShieldCheck size={64} className="mx-auto text-yellow-400 mb-6 relative z-10" />
+              <ShieldCheck size={64} className="mx-auto text-[#c9ff00] mb-6 relative z-10 drop-shadow-[0_0_15px_rgba(201,255,0,0.3)] animate-pulse" />
             )}
             
             <div className="relative z-10">
-              <span className="text-brand-300 text-sm font-semibold tracking-widest uppercase mb-2 block">Official Credential</span>
-              <h2 className="text-4xl font-display font-bold mb-4">{badge.badgeTitle}</h2>
-              <p className="text-slate-300 mb-8">{event.name}</p>
+              <span className="text-[#c9ff00] text-xs font-bold tracking-widest uppercase mb-2 block">Official Credential</span>
+              <h2 className="text-4xl font-sans font-bold mb-4 tracking-tight">{badge.badgeTitle}</h2>
+              <p className="text-zinc-400 mb-8 font-medium text-sm">{event.name}</p>
               
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 pt-8 border-t border-slate-700/50">
-                <div className="flex items-center space-x-2 text-sm text-slate-400">
-                  <CheckCircle2 size={16} className="text-green-400" />
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 pt-8 border-t border-[#2A2A2A]">
+                <div className="flex items-center space-x-2 text-xs text-zinc-400 font-semibold">
+                  <CheckCircle2 size={16} className="text-emerald-400" />
                   <span>{badge.confirmationText}</span>
                 </div>
-                <div className="flex items-center space-x-2 text-sm text-slate-400">
-                  <CalendarCheck size={16} />
+                <div className="flex items-center space-x-2 text-xs text-zinc-400 font-semibold">
+                  <CalendarCheck size={16} className="text-zinc-500" />
                   <span>Issued: {formatDate(badge.issueDate)}</span>
                 </div>
               </div>

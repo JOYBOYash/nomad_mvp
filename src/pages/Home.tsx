@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../lib/db';
 import { Event } from '../types';
@@ -7,10 +7,213 @@ import { Card, CardContent, CardHeader } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
-import { Calendar, Users, ArrowRight, Settings, Compass, Search, Bookmark, BookmarkPlus, Tag, Share2, MapPin, Flame } from 'lucide-react';
+import { Calendar, Users, ArrowRight, Settings, Compass, Search, Bookmark, BookmarkPlus, Tag, Share2, MapPin, Flame, ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
 import { formatDate, calculateDistance } from '../lib/utils';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'react-hot-toast';
+import { RegistrationModal } from '../components/events/RegistrationModal';
+
+function CarouselSkeleton() {
+  return (
+    <div className="relative -mx-5 sm:mx-0 h-[300px] sm:h-[380px] md:h-[420px] sm:rounded-3xl bg-[#131313]/60 border border-[#2A2A2A] overflow-hidden flex flex-col justify-end p-6 sm:p-10 md:p-12">
+      <div className="max-w-2xl space-y-4">
+        <div className="flex gap-2">
+          <Skeleton className="h-6 w-24 rounded-md" />
+          <Skeleton className="h-6 w-20 rounded-md" />
+        </div>
+        <Skeleton className="h-10 w-3/4 rounded-md" />
+        <Skeleton className="h-12 w-full rounded-md" />
+        <div className="flex justify-between items-center pt-2">
+          <Skeleton className="h-8 w-32 rounded-md" />
+          <Skeleton className="h-10 w-28 rounded-md" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EventCarousel({ events }: { events: any[] }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  const minSwipeDistance = 50;
+
+  useEffect(() => {
+    if (events.length <= 1 || isPaused) return;
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % events.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [events.length, isPaused]);
+
+  if (!events || events.length === 0) return null;
+
+  const nextSlide = () => {
+    setCurrentIndex((prev) => (prev + 1) % events.length);
+  };
+
+  const prevSlide = () => {
+    setCurrentIndex((prev) => (prev - 1 + events.length) % events.length);
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+    if (isLeftSwipe) {
+      nextSlide();
+    } else if (isRightSwipe) {
+      prevSlide();
+    }
+  };
+
+  return (
+    <div 
+      className="relative -mx-5 sm:mx-0 overflow-hidden sm:rounded-3xl bg-[#131313] border-b sm:border border-[#2A2A2A] group"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* Slides Container */}
+      <div 
+        className="flex transition-transform duration-500 ease-out"
+        style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+      >
+        {events.map((item, index) => {
+          const { event, joins } = item;
+          return (
+            <div key={event.id} className="w-full shrink-0 relative h-[300px] sm:h-[380px] md:h-[420px]">
+              {/* Cover Image or Gradient */}
+              <div className="absolute inset-0 z-0">
+                {event.imageUrl ? (
+                  <>
+                    <img 
+                      src={event.imageUrl} 
+                      alt={event.name} 
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/75 to-transparent"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#050505]/90 via-[#050505]/40 to-transparent"></div>
+                  </>
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-[#131313] to-[#c9ff00]/10 flex items-center justify-center">
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(201,255,0,0.08)_0%,transparent_60%)] pointer-events-none"></div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/60 to-transparent"></div>
+                    <img 
+                      src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" 
+                      alt="Nomad Logo" 
+                      className="w-20 h-20 opacity-15 select-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Slide Content */}
+              <div className="absolute inset-0 z-10 flex flex-col justify-end p-6 sm:p-10 md:p-12 text-left">
+                <div className="max-w-2xl space-y-3 sm:space-y-4">
+                  {/* Badge Row */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-extrabold tracking-wider bg-[#c9ff00] text-black uppercase">
+                      <Flame size={12} className="fill-current" />
+                      Trending #{index + 1}
+                    </span>
+                    {event.category && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-zinc-855/80 backdrop-blur-md text-zinc-300 border border-zinc-700/50">
+                        {event.category}
+                      </span>
+                    )}
+                    {joins > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-black/60 backdrop-blur-md text-[#c9ff00] border border-[#c9ff00]/20">
+                        <Users size={12} />
+                        {joins} Attending
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Title & Description */}
+                  <Link to={`/events/${event.id}`} className="block group">
+                    <h2 className="text-xl sm:text-3xl md:text-4xl font-sans font-extrabold text-white tracking-tight leading-tight group-hover:text-[#c9ff00] transition-colors line-clamp-1 sm:line-clamp-2">
+                      {event.name}
+                    </h2>
+                  </Link>
+                  <p className="text-xs sm:text-sm text-zinc-300 line-clamp-2 leading-relaxed max-w-xl">
+                    {event.description}
+                  </p>
+
+                  {/* Date & Button Row */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                    <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-black/40 backdrop-blur-md border border-[#2A2A2A] px-3 py-1.5 rounded-lg w-fit">
+                      <Calendar size={13} className="text-[#c9ff00]" />
+                      <span>{formatDate(event.startDate)}</span>
+                    </div>
+                    
+                    <Link to={`/events/${event.id}`} className="w-full sm:w-auto">
+                      <Button variant="primary" className="w-full sm:w-auto h-9 sm:h-10 px-5 text-xs font-bold rounded-xl bg-[#c9ff00] hover:bg-[#b1e500] text-black border-none flex items-center justify-center">
+                        <span>Explore Event</span>
+                        <ArrowRight size={14} className="ml-1.5" />
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Slide Navigation Arrows (Desktop Only, Hover Visible) */}
+      {events.length > 1 && (
+        <>
+          <button 
+            onClick={prevSlide}
+            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-zinc-800 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button 
+            onClick={nextSlide}
+            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-zinc-800 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </>
+      )}
+
+      {/* Pagination indicators (Poco-style bottom dots) */}
+      {events.length > 1 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-black/30 backdrop-blur-md px-3 py-1.5 rounded-full">
+          {events.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setCurrentIndex(idx);
+              }}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx === currentIndex ? 'w-5 bg-[#c9ff00]' : 'w-1.5 bg-zinc-500/60 hover:bg-zinc-400'
+              }`}
+              aria-label={`Go to slide ${idx + 1}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Home() {
   const { user } = useAuth();
@@ -21,6 +224,8 @@ export function Home() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const [location, setLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [selectedEventForModal, setSelectedEventForModal] = useState<{ event: Event, hasJoined: boolean, isCreator: boolean, isBookmarked: boolean, joins: number } | null>(null);
+  const [showQuickRegister, setShowQuickRegister] = useState(false);
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -57,12 +262,25 @@ export function Home() {
 
   const joinEvent = async (id: string) => {
     if (navigator.vibrate) navigator.vibrate(50);
-    await db.joinEvent(id, user!.id);
-    const updated = await Promise.all(events.map(async e => {
-      if (e.event.id === id) return { ...e, hasJoined: true };
-      return e;
-    }));
-    setEvents(updated);
+    try {
+      await db.joinEvent(id, user!.id);
+      
+      const updated = events.map(e => {
+        if (e.event.id === id) {
+          return { ...e, hasJoined: true, joins: e.joins + 1 };
+        }
+        return e;
+      });
+      setEvents(updated);
+      
+      if (selectedEventForModal && selectedEventForModal.event.id === id) {
+        setSelectedEventForModal(prev => prev ? { ...prev, hasJoined: true, joins: prev.joins + 1 } : null);
+      }
+      
+      toast.success("Successfully registered for the event!");
+    } catch (err) {
+      toast.error("Failed to register for the event. Please try again.");
+    }
   };
 
   const toggleBookmark = async (id: string) => {
@@ -107,6 +325,7 @@ export function Home() {
   });
 
   const trendingEvents = [...events].sort((a, b) => b.joins - a.joins).slice(0, 3);
+  const top5Events = [...events].sort((a, b) => b.joins - a.joins).slice(0, 5);
   
   const nearbyEvents = location 
     ? [...events].filter(e => e.event.lat && e.event.lng && calculateDistance(location.lat, location.lng, e.event.lat, e.event.lng) < 50)
@@ -116,65 +335,68 @@ export function Home() {
     const { event, hasJoined, isCreator, isBookmarked, joins } = item;
     return (
       <motion.div key={`${prefix}-${event.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -4 }}>
-        <Card className="h-[480px] flex flex-col border border-zinc-800/80 hover:border-brand-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(201,255,0,0.05)] shadow-xl bg-[#0c0c0c] overflow-hidden relative rounded-2xl">
+        <Card 
+          onClick={() => setSelectedEventForModal(item)}
+          className="h-[480px] flex flex-col border border-[#2A2A2A] hover:border-[#c9ff00]/60 transition-all duration-300 shadow-md bg-[#131313] overflow-hidden relative rounded-2xl group cursor-pointer"
+        >
           
           <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-            <button onClick={(e) => { e.preventDefault(); handleShare(event); }} className="w-10 h-10 bg-black/60 hover:bg-black/80 shadow border border-zinc-800/80 rounded-full flex items-center justify-center text-zinc-300 hover:text-brand-500 active:scale-95 transition-all">
-              <Share2 size={18} />
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(event); }} className="w-9 h-9 bg-black/60 backdrop-blur-md hover:bg-black/80 border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-300 hover:text-[#c9ff00] active:scale-95 transition-all cursor-pointer">
+              <Share2 size={15} />
             </button>
-            <button onClick={(e) => { e.preventDefault(); toggleBookmark(event.id); }} className={`w-10 h-10 bg-black/60 hover:bg-black/80 shadow border border-zinc-800/80 rounded-full flex items-center justify-center active:scale-95 transition-all ${isBookmarked ? 'text-brand-500' : 'text-zinc-300 hover:text-brand-500'}`}>
-              {isBookmarked ? <Bookmark size={18} className="fill-current text-brand-500" /> : <BookmarkPlus size={18} />}
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleBookmark(event.id); }} className={`w-9 h-9 bg-black/60 backdrop-blur-md hover:bg-black/80 border border-[#2A2A2A] rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer ${isBookmarked ? 'text-[#c9ff00]' : 'text-zinc-300 hover:text-[#c9ff00]'}`}>
+              {isBookmarked ? <Bookmark size={15} className="fill-current text-[#c9ff00]" /> : <Bookmark size={15} />}
             </button>
           </div>
 
           {event.imageUrl ? (
-            <div className="h-56 bg-zinc-900 overflow-hidden relative group shrink-0">
-              <img src={event.imageUrl} alt={event.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <div className="h-52 bg-zinc-900 overflow-hidden relative shrink-0">
+              <img src={event.imageUrl} alt={event.name} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" />
               <div className="absolute top-4 left-4 flex flex-col gap-2">
-                 <Badge variant={event.status === 'Live' ? 'success' : event.status === 'Upcoming' ? 'warning' : 'secondary'} className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-zinc-800">{event.status}</Badge>
-                 {joins > 0 && <Badge variant="secondary" className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-zinc-800"><Users size={12} className="mr-1 inline text-brand-500" /> {joins}</Badge>}
+                 <Badge variant={event.status === 'Live' ? 'success' : event.status === 'Upcoming' ? 'warning' : 'secondary'} className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-[#2A2A2A]">{event.status}</Badge>
+                 {joins > 0 && <Badge variant="secondary" className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-[#2A2A2A]"><Users size={12} className="mr-1 inline text-[#c9ff00]" /> {joins}</Badge>}
               </div>
             </div>
           ) : (
-            <div className="h-56 bg-gradient-to-tr from-brand-950/20 to-zinc-900 flex items-center justify-center shrink-0 relative">
-              <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-16 h-16 drop-shadow-md opacity-75" />
+            <div className="h-52 bg-gradient-to-tr from-[#c9ff00]/10 to-zinc-900 flex items-center justify-center shrink-0 relative">
+              <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-14 h-14 opacity-75" />
               <div className="absolute top-4 left-4 flex flex-col gap-2">
-                 <Badge variant={event.status === 'Live' ? 'success' : event.status === 'Upcoming' ? 'warning' : 'secondary'} className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-zinc-800">{event.status}</Badge>
-                 {joins > 0 && <Badge variant="secondary" className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-zinc-800"><Users size={12} className="mr-1 inline text-brand-500" /> {joins}</Badge>}
+                 <Badge variant={event.status === 'Live' ? 'success' : event.status === 'Upcoming' ? 'warning' : 'secondary'} className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-[#2A2A2A]">{event.status}</Badge>
+                 {joins > 0 && <Badge variant="secondary" className="shadow-sm backdrop-blur-md bg-black/75 text-white border border-[#2A2A2A]"><Users size={12} className="mr-1 inline text-[#c9ff00]" /> {joins}</Badge>}
               </div>
             </div>
           )}
           <CardContent className="flex-1 flex flex-col p-6">
             <div className="flex justify-between items-start mb-2">
               {event.category && (
-                 <div className="text-xs font-semibold text-brand-500 tracking-wider uppercase flex items-center gap-1">
+                 <div className="text-xs font-semibold text-[#c9ff00] tracking-wider uppercase flex items-center gap-1">
                     <Tag size={12} /> {event.category}
                  </div>
               )}
             </div>
-            <h3 className="text-xl font-bold font-display leading-tight line-clamp-1 text-white">{event.name}</h3>
+            <h3 className="text-lg font-bold font-sans tracking-tight leading-tight line-clamp-1 text-white">{event.name}</h3>
             <p className="text-zinc-400 text-sm line-clamp-2 mt-2 leading-relaxed flex-1">{event.description}</p>
             
             <div className="mt-4 space-y-2 text-sm text-zinc-400 shrink-0">
               {event.locationAddress && (
                  <div className="flex items-center space-x-2 text-zinc-400">
-                    <MapPin size={14} className="text-brand-500 shrink-0" />
+                    <MapPin size={14} className="text-[#c9ff00] shrink-0" />
                     <span className="line-clamp-1">{event.locationAddress}</span>
                  </div>
               )}
-              <div className="flex items-center space-x-2 bg-zinc-900/50 border border-zinc-800/30 p-2 rounded-xl">
-                <Calendar size={15} className="text-brand-500" />
-                <span className="font-medium text-white">{formatDate(event.startDate)}</span>
+              <div className="flex items-center space-x-2 bg-[#1A1A1A]/40 border border-[#2A2A2A]/40 p-2 rounded-xl text-xs">
+                <Calendar size={13} className="text-[#c9ff00]" />
+                <span className="font-semibold text-zinc-300">{formatDate(event.startDate)}</span>
                 <span className="text-zinc-600">&rarr;</span>
-                <span className="font-medium text-white">{formatDate(event.endDate)}</span>
+                <span className="font-semibold text-zinc-300">{formatDate(event.endDate)}</span>
               </div>
             </div>
-            <div className="mt-6 pt-4 border-t border-zinc-800/60 shrink-0">
-              <Link to={`/events/${event.id}`} className="w-full">
-                <Button variant={hasJoined || isCreator ? "secondary" : "primary"} className="w-full group rounded-full font-bold shadow-sm">
-                  {isCreator ? <Settings size={16} className="mr-2" /> : null}
-                  <span>{isCreator ? 'Manage Event' : (hasJoined ? 'Open Event' : 'View Details')}</span>
-                  {!isCreator && <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />}
+            <div className="mt-6 pt-4 border-t border-[#2A2A2A]/60 shrink-0">
+              <Link to={`/events/${event.id}`} className="w-full block" onClick={(e) => e.stopPropagation()}>
+                <Button variant={hasJoined || isCreator ? "secondary" : "primary"} className="w-full rounded-xl font-bold h-10 text-xs">
+                  {isCreator ? <Settings size={14} className="mr-1.5" /> : null}
+                  <span>{isCreator ? 'Manage Event' : (hasJoined ? 'Open Event' : 'Get Invitation')}</span>
+                  {!isCreator && <ArrowRight size={14} className="ml-1.5 group-hover:translate-x-0.5 transition-transform" />}
                 </Button>
               </Link>
             </div>
@@ -185,58 +407,96 @@ export function Home() {
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-display font-bold text-white">Discover Events</h1>
-        <p className="text-zinc-400 mt-2">Find and explore upcoming and live events to earn rewards.</p>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-4 bg-[#0c0c0c] border border-zinc-800 p-4 rounded-2xl shadow-xl">
-        <div className="relative flex-1">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Search size={20} className="text-zinc-500" />
-          </div>
-          <input 
-            type="text" 
-            placeholder="Search events by name, description, or tags..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 border-2 border-zinc-800 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 bg-zinc-900/30 hover:bg-zinc-900/50 focus:bg-zinc-950 transition-all text-white font-medium placeholder:text-zinc-500 placeholder:font-normal"
-          />
-        </div>
-        <div className="flex flex-row flex-wrap sm:flex-nowrap gap-3 items-center">
-          <div className="relative flex-1 sm:flex-none sm:w-48">
-            <select 
-              value={selectedCategory} 
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full appearance-none px-4 py-3 border-2 border-zinc-800 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 bg-zinc-900/30 cursor-pointer font-medium text-zinc-300 transition-all hover:bg-zinc-900/50"
-            >
-              <option value="">All Categories</option>
-              {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-zinc-500">
-               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-            </div>
-          </div>
-          
-          <Button 
-            variant={showBookmarkedOnly ? "primary" : "outline"} 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(20);
-              setShowBookmarkedOnly(!showBookmarkedOnly);
-            }} 
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 border-2 rounded-xl h-[52px] ${showBookmarkedOnly ? 'border-brand-500 text-black bg-brand-500 hover:bg-brand-400' : 'border-zinc-800 text-zinc-400 bg-zinc-900/30 hover:bg-zinc-900 hover:border-zinc-700 hover:text-white'}`}
-          >
-            <Bookmark size={20} className={showBookmarkedOnly ? "fill-current" : ""} /> 
-            <span className="font-medium">Saved</span>
-          </Button>
-        </div>
-      </div>
-
+    <div className="space-y-12 md:space-y-16">
+      {/* 0. Top 5 Events Cover Carousel Section */}
       {loading ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-8">
+        <CarouselSkeleton />
+      ) : (
+        <EventCarousel events={top5Events} />
+      )}
+
+      {/* 1. Hero Section */}
+      <section className="text-left py-4 md:py-8 relative">
+        {/* Soft, premium ambient radial gradients behind the text, unclipped */}
+        <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[350px] h-[350px] bg-[#c9ff00]/6 rounded-full blur-[90px] pointer-events-none z-0"></div>
+        <div className="absolute top-1/2 left-1/3 -translate-y-1/2 w-[300px] h-[300px] bg-purple-500/4 rounded-full blur-[80px] pointer-events-none z-0"></div>
+        
+        <div className="max-w-3xl space-y-6 relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#1A1A1A]/80 backdrop-blur-md border border-[#2A2A2A] rounded-full text-xs font-semibold tracking-tight text-[#c9ff00] uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#c9ff00] animate-pulse"></span>
+            Nomad Protocol
+          </div>
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-sans font-bold tracking-tight text-white leading-[1.1]">
+            Explore, Connect & <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#c9ff00] to-white">Earn Rewards</span>
+          </h1>
+          <p className="text-base md:text-lg text-zinc-300 leading-relaxed max-w-2xl">
+            Discover premier tech jams, music festivals, and design workshops. Join active missions, collaborate with nomad teams, and claim exclusive digital credentials.
+          </p>
+        </div>
+      </section>
+
+      {/* 2. Search & Saved Toggle Bar */}
+      <section className="space-y-6">
+        <div className="flex flex-col md:flex-row gap-4 bg-[#131313] border border-[#2A2A2A] p-4 rounded-2xl shadow-xl md:items-center justify-between">
+          <div className="relative flex-1 flex items-center">
+            <Search size={18} className="absolute left-4 text-zinc-500 pointer-events-none z-10" />
+            <input 
+              type="text" 
+              placeholder="Search events by name, tags, description..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 bg-[#1A1A1A]/50 border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] focus:ring-1 focus:ring-[#c9ff00]/20 transition-all text-white font-sans text-sm placeholder:text-zinc-500"
+            />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 md:w-auto shrink-0 items-stretch sm:items-center">
+            {/* Quick Saved Filter Button */}
+            <Button 
+              variant={showBookmarkedOnly ? "primary" : "secondary"} 
+              onClick={() => {
+                if (navigator.vibrate) navigator.vibrate(20);
+                setShowBookmarkedOnly(!showBookmarkedOnly);
+              }} 
+              className="flex items-center justify-center gap-2 h-11 px-5 rounded-xl"
+            >
+              <Bookmark size={16} className={showBookmarkedOnly ? "fill-current" : ""} /> 
+              <span>Saved Events</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* 3. Quick Filters / Categories Row */}
+        <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none mask-image-right">
+          <button
+            onClick={() => setSelectedCategory('')}
+            className={`px-4 py-2 text-xs font-semibold rounded-full border transition-all shrink-0 cursor-pointer ${
+              selectedCategory === '' 
+                ? 'bg-[#c9ff00] text-black border-transparent' 
+                : 'bg-[#131313] text-zinc-400 border-[#2A2A2A] hover:text-white hover:border-[#3A3A3A]'
+            }`}
+          >
+            All Events
+          </button>
+          {allCategories.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-4 py-2 text-xs font-semibold rounded-full border transition-all shrink-0 cursor-pointer ${
+                selectedCategory === cat 
+                  ? 'bg-[#c9ff00] text-black border-transparent' 
+                  : 'bg-[#131313] text-[#D0D0D0] border-[#2A2A2A] hover:text-white hover:border-[#3A3A3A]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Main Content Layout */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="h-[460px] flex flex-col bg-[#0c0c0c] border border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+            <Card key={i} className="h-[460px] flex flex-col bg-[#131313] border border-[#2A2A2A] rounded-2xl overflow-hidden shadow-sm">
               <Skeleton className="h-56 w-full rounded-none" />
               <CardContent className="flex-1 flex flex-col p-6">
                 <Skeleton className="h-7 w-3/4 mb-4" />
@@ -249,55 +509,340 @@ export function Home() {
           ))}
         </div>
       ) : (
-        <>
-          {/* Top Sections: Nearby and Trending */}
-          {!searchQuery && !selectedCategory && !showBookmarkedOnly && (
-            <div className="space-y-12 mb-12">
-              {location && nearbyEvents.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-2 mb-6">
-                    <MapPin className="text-brand-500" size={24} />
-                    <h2 className="text-2xl font-display font-bold text-white">Events Nearby You</h2>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-8">
-                    {nearbyEvents.slice(0, 3).map(item => renderEventCard(item, 'nearby'))}
-                  </div>
-                </div>
-              )}
+        <div className="space-y-16">
+          {/* 4. Featured Events Spotlight Section */}
+          {!searchQuery && !selectedCategory && !showBookmarkedOnly && filteredEvents.length > 0 && (
+            <section className="space-y-6">
+              <div className="flex items-center gap-2">
+                <Compass className="text-[#c9ff00]" size={20} />
+                <h2 className="text-2xl font-sans font-bold text-white tracking-tight">Featured Spotlight</h2>
+              </div>
               
-              {trendingEvents.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-2 mb-6">
-                    <Flame className="text-brand-500" size={24} />
-                    <h2 className="text-2xl font-display font-bold text-white">Trending Events</h2>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-8">
-                    {trendingEvents.map(item => renderEventCard(item, 'trending'))}
-                  </div>
-                </div>
-              )}
-            </div>
+              {(() => {
+                const featured = filteredEvents[0]; // Spotlight the first active event
+                const { event, hasJoined, isCreator, isBookmarked, joins } = featured;
+                return (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 15 }} 
+                    animate={{ opacity: 1, y: 0 }} 
+                    transition={{ duration: 0.4 }}
+                    className="group"
+                  >
+                    <div 
+                      onClick={() => setSelectedEventForModal(featured)}
+                      className="grid grid-cols-1 lg:grid-cols-12 bg-[#131313] border border-[#2A2A2A] hover:border-[#c9ff00]/60 rounded-3xl overflow-hidden transition-all duration-300 shadow-xl relative min-h-[380px] cursor-pointer"
+                    >
+                      {/* Cover image (asymmetric 5-span column on desktop) */}
+                      <div className="lg:col-span-6 relative bg-zinc-900 min-h-[240px] lg:min-h-full overflow-hidden shrink-0">
+                        {event.imageUrl ? (
+                          <img src={event.imageUrl} alt={event.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" />
+                        ) : (
+                          <div className="absolute inset-0 bg-gradient-to-tr from-brand-950/20 to-zinc-900 flex items-center justify-center">
+                            <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-20 h-20 opacity-70" />
+                          </div>
+                        )}
+                        <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+                          <Badge variant={event.status === 'Live' ? 'success' : event.status === 'Upcoming' ? 'warning' : 'secondary'} className="backdrop-blur-md bg-black/75 border border-[#2A2A2A]">{event.status}</Badge>
+                        </div>
+                      </div>
+
+                      {/* Info Panel (7-span column on desktop) */}
+                      <div className="lg:col-span-6 p-8 lg:p-10 flex flex-col justify-between">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            {event.category && (
+                              <span className="text-xs font-bold text-[#c9ff00] uppercase tracking-wider block">{event.category}</span>
+                            )}
+                            <div className="flex gap-2">
+                              <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(event); }} className="w-9 h-9 bg-[#1A1A1A] hover:bg-[#202020] border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-400 hover:text-[#c9ff00] transition-colors cursor-pointer">
+                                <Share2 size={15} />
+                              </button>
+                              <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleBookmark(event.id); }} className="w-9 h-9 bg-[#1A1A1A] hover:bg-[#202020] border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-400 hover:text-[#c9ff00] transition-colors cursor-pointer">
+                                <Bookmark size={15} className={isBookmarked ? "fill-current text-[#c9ff00]" : ""} />
+                              </button>
+                            </div>
+                          </div>
+                          <h3 className="text-2xl lg:text-3xl font-sans font-bold text-white tracking-tight leading-tight">{event.name}</h3>
+                          <p className="text-sm text-[#D0D0D0] leading-relaxed line-clamp-3 lg:line-clamp-4">{event.description}</p>
+                        </div>
+
+                        <div className="mt-8 pt-6 border-t border-[#2A2A2A] space-y-4">
+                          <div className="flex flex-wrap gap-4 text-xs text-zinc-400">
+                            {event.locationAddress && (
+                              <div className="flex items-center gap-1.5">
+                                <MapPin size={14} className="text-[#c9ff00]" />
+                                <span className="line-clamp-1">{event.locationAddress}</span>
+                              </div>
+                            )}
+                            {joins > 0 && (
+                              <div className="flex items-center gap-1.5">
+                                <Users size={14} className="text-[#c9ff00]" />
+                                <span>{joins} attending</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2">
+                            <div className="text-xs text-zinc-400 bg-[#1A1A1A] border border-[#2A2A2A] px-3 py-2 rounded-lg inline-flex items-center gap-2">
+                              <Calendar size={13} className="text-[#c9ff00]" />
+                              <span>{formatDate(event.startDate)} &rarr; {formatDate(event.endDate)}</span>
+                            </div>
+                            <Link to={`/events/${event.id}`} onClick={(e) => e.stopPropagation()}>
+                              <Button variant={hasJoined || isCreator ? "secondary" : "primary"} className="w-full sm:w-auto h-10 px-6 font-semibold">
+                                <span>{isCreator ? 'Manage Event' : (hasJoined ? 'Open Event' : 'Get Invitation')}</span>
+                              </Button>
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })()}
+            </section>
           )}
 
-          {/* All Events / Filtered */}
-          <div className="flex items-center gap-2 mb-6 mt-12">
-            <h2 className="text-2xl font-display font-bold text-white">{searchQuery || selectedCategory || showBookmarkedOnly ? 'Search Results' : 'Explore All Events'}</h2>
-          </div>
-          
-          {filteredEvents.length === 0 ? (
-            <Card className="text-center py-16 bg-zinc-900/10 border-dashed border-2 border-zinc-800 rounded-2xl">
-              <div className="text-zinc-600 mb-4 flex justify-center">
-                <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-12 h-12 opacity-50 grayscale" />
+          {/* 5. Trending Section */}
+          {!searchQuery && !selectedCategory && !showBookmarkedOnly && trendingEvents.length > 0 && (
+            <section className="space-y-6">
+              <div className="flex items-center gap-2">
+                <Flame className="text-[#c9ff00]" size={20} />
+                <h2 className="text-2xl font-sans font-bold text-white tracking-tight">Trending Now</h2>
               </div>
-              <h3 className="text-lg font-medium text-white">No Events Found</h3>
-              <p className="text-zinc-500 mt-1">Try adjusting your search criteria or explore other events.</p>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-8">
-              {filteredEvents.map((item) => renderEventCard(item, 'all'))}
-            </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                {trendingEvents.map(item => renderEventCard(item, 'trending'))}
+              </div>
+            </section>
           )}
-        </>
+
+          {/* 6. Nearby Section */}
+          {!searchQuery && !selectedCategory && !showBookmarkedOnly && location && nearbyEvents.length > 0 && (
+            <section className="space-y-6">
+              <div className="flex items-center gap-2">
+                <MapPin className="text-[#c9ff00]" size={20} />
+                <h2 className="text-2xl font-sans font-bold text-white tracking-tight">Nearby Events</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                {nearbyEvents.slice(0, 3).map(item => renderEventCard(item, 'nearby'))}
+              </div>
+            </section>
+          )}
+
+          {/* 7. All Events Section */}
+          <section className="space-y-6 pt-6 border-t border-[#2A2A2A]/50">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-sans font-bold text-white tracking-tight">
+                {searchQuery || selectedCategory || showBookmarkedOnly ? 'Search Results' : 'Explore All Events'}
+              </h2>
+              {filteredEvents.length > 0 && (
+                <span className="text-xs text-[#8A8A8A] font-semibold bg-[#131313] border border-[#2A2A2A] px-2.5 py-1 rounded-md">
+                  {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'} found
+                </span>
+              )}
+            </div>
+            
+            {filteredEvents.length === 0 ? (
+              <Card className="text-center py-16 bg-[#131313] border-dashed border-2 border-[#2A2A2A] rounded-2xl">
+                <div className="text-zinc-600 mb-4 flex justify-center">
+                  <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-12 h-12 opacity-40 grayscale" />
+                </div>
+                <h3 className="text-lg font-bold text-white font-sans">No Events Found</h3>
+                <p className="text-sm text-zinc-500 mt-2 max-w-sm mx-auto">
+                  We couldn't find any events matching your current search parameters. Reset your filters to view other experiences.
+                </p>
+                <div className="mt-6 flex justify-center">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('');
+                      setShowBookmarkedOnly(false);
+                    }}
+                    className="h-10 px-5 text-xs font-semibold"
+                  >
+                    Reset Filters
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                {filteredEvents.map((item) => renderEventCard(item, 'all'))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Quick Join/Registration Modal */}
+      <AnimatePresence>
+        {selectedEventForModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedEventForModal(null)}
+              className="absolute inset-0 bg-black/85 backdrop-blur-md"
+            />
+
+            {/* Modal Body */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: "spring", duration: 0.4 }}
+              className="relative w-full max-w-xl bg-[#131313] border border-[#2A2A2A] rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] z-10 text-left"
+            >
+              {/* Cover Image Banner */}
+              <div className="relative h-48 md:h-56 shrink-0 bg-zinc-900 border-b border-[#2A2A2A]">
+                {selectedEventForModal.event.imageUrl ? (
+                  <img
+                    src={selectedEventForModal.event.imageUrl}
+                    alt={selectedEventForModal.event.name}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-tr from-[#c9ff00]/10 to-zinc-900 flex items-center justify-center">
+                    <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-16 h-16 opacity-40" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+                
+                {/* Close Button */}
+                <button
+                  onClick={() => setSelectedEventForModal(null)}
+                  className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-black/60 backdrop-blur-md hover:bg-black/80 border border-[#2A2A2A] text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
+                >
+                  <X size={16} />
+                </button>
+
+                {/* Overlaid Tags/Badges */}
+                <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant={selectedEventForModal.event.status === 'Live' ? 'success' : selectedEventForModal.event.status === 'Upcoming' ? 'warning' : 'secondary'} className="backdrop-blur-md bg-black/75 text-white border border-[#2A2A2A]">
+                      {selectedEventForModal.event.status}
+                    </Badge>
+                    {selectedEventForModal.event.category && (
+                      <Badge className="backdrop-blur-md bg-[#c9ff00]/15 text-[#c9ff00] border border-[#c9ff00]/30">
+                        {selectedEventForModal.event.category}
+                      </Badge>
+                    )}
+                  </div>
+                  {selectedEventForModal.joins > 0 && (
+                    <div className="text-xs font-semibold text-zinc-300 bg-black/60 backdrop-blur-md border border-[#2A2A2A] px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                      <Users size={12} className="text-[#c9ff00]" />
+                      <span>{selectedEventForModal.joins} Attending</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Scrollable Content Area */}
+              <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 scrollbar-thin">
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-bold font-sans tracking-tight text-white">{selectedEventForModal.event.name}</h3>
+                  <p className="text-zinc-400 text-sm leading-relaxed whitespace-pre-wrap">{selectedEventForModal.event.description}</p>
+                </div>
+
+                <div className="p-4 bg-[#1A1A1A]/40 border border-[#2A2A2A]/40 rounded-2xl space-y-3.5 text-sm text-zinc-300">
+                  {selectedEventForModal.event.locationAddress && (
+                    <div className="flex items-center gap-2.5">
+                      <MapPin size={15} className="text-[#c9ff00] shrink-0" />
+                      <span className="line-clamp-2">{selectedEventForModal.event.locationAddress}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2.5">
+                    <Calendar size={15} className="text-[#c9ff00] shrink-0" />
+                    <div>
+                      <span className="font-semibold text-white">{formatDate(selectedEventForModal.event.startDate)}</span>
+                      <span className="text-zinc-500 mx-2">&rarr;</span>
+                      <span className="font-semibold text-white">{formatDate(selectedEventForModal.event.endDate)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {selectedEventForModal.event.tags && selectedEventForModal.event.tags.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-zinc-500 tracking-wider uppercase block">Tags</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedEventForModal.event.tags.map(tag => (
+                        <span key={tag} className="text-[11px] font-medium bg-zinc-900 text-zinc-400 px-2 py-1 rounded-md border border-zinc-800/40">
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom Sticky Action Panel */}
+              <div className="p-6 border-t border-[#2A2A2A] bg-[#1A1A1A]/20 flex flex-col sm:flex-row items-center gap-4 shrink-0">
+                {selectedEventForModal.isCreator ? (
+                  <>
+                    <div className="flex-1 text-center sm:text-left">
+                      <span className="text-xs font-semibold text-zinc-400 block">Organizer Workspace</span>
+                      <p className="text-[11px] text-[#c9ff00] mt-0.5">You hosted this event</p>
+                    </div>
+                    <Link to={`/events/${selectedEventForModal.event.id}`} onClick={() => setSelectedEventForModal(null)} className="w-full sm:w-auto shrink-0">
+                      <Button className="w-full bg-zinc-900 border border-zinc-800 text-white hover:bg-zinc-800 font-bold h-11 px-6 rounded-xl flex items-center justify-center gap-2">
+                        <Settings size={15} className="text-[#c9ff00]" />
+                        <span>Manage Event</span>
+                      </Button>
+                    </Link>
+                  </>
+                ) : selectedEventForModal.hasJoined ? (
+                  <>
+                    <div className="flex-1 text-center sm:text-left">
+                      <span className="text-xs font-semibold text-zinc-400 block">Registration Status</span>
+                      <p className="text-[11px] text-emerald-400 mt-0.5">You are registered for this event! 🎉</p>
+                    </div>
+                    <Link to={`/events/${selectedEventForModal.event.id}`} onClick={() => setSelectedEventForModal(null)} className="w-full sm:w-auto shrink-0">
+                      <Button className="w-full bg-[#c9ff00]/10 border border-[#c9ff00]/30 hover:bg-[#c9ff00]/20 text-[#c9ff00] font-bold h-11 px-6 rounded-xl flex items-center justify-center gap-1.5">
+                        <span>Open Dashboard</span>
+                        <ExternalLink size={14} />
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex-1 text-center sm:text-left">
+                      <span className="text-xs font-semibold text-zinc-400 block">Quick Join Protocol</span>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">Instant registration & entry</p>
+                    </div>
+                    <Button
+                      onClick={() => setShowQuickRegister(true)}
+                      className="w-full sm:w-auto bg-[#c9ff00] hover:bg-[#b1e500] text-black font-bold h-11 px-8 rounded-xl shrink-0 flex items-center justify-center gap-2"
+                    >
+                      <span>Register Now</span>
+                      <ArrowRight size={15} />
+                    </Button>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {showQuickRegister && selectedEventForModal && (
+        <RegistrationModal
+          event={selectedEventForModal.event}
+          userId={user!.id}
+          onClose={() => setShowQuickRegister(false)}
+          onSuccess={(status) => {
+            const eventId = selectedEventForModal.event.id;
+            setEvents(events.map(e => {
+              if (e.event.id === eventId) {
+                return { ...e, hasJoined: status === 'Approved', joins: e.joins + (status === 'Approved' ? 1 : 0) };
+              }
+              return e;
+            }));
+            setShowQuickRegister(false);
+            setSelectedEventForModal(null);
+          }}
+        />
       )}
     </div>
   );

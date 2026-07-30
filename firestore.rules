@@ -114,5 +114,65 @@ service cloud.firestore {
       allow read: if isAuthed();
       allow write: if isAuthed();
     }
+
+    // Banned Users list
+    match /bannedUsers/{banId} {
+      allow read: if isAuthed();
+      allow write, delete: if isAuthed();
+    }
+
+    // Bookmarks list
+    match /bookmarks/{bookmarkId} {
+      allow read: if isAuthed();
+      allow create, delete: if isAuthed();
+    }
+
+    // Organizations list
+    match /organizations/{orgId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
+
+    // Notifications list
+    match /notifications/{notifId} {
+      allow read: if isAuthed();
+      allow create, update: if isAuthed();
+    }
+
+    // Coordinators list
+    match /coordinators/{coordId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
+
+    // Timeline planner list
+    match /timeline/{itemId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
+
+    // Teams list
+    match /teams/{teamId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
+
+    // Registrations list
+    match /registrations/{regId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
+
+    // Organization members list
+    match /orgMembers/{memberId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
+
+    // Organization invitations list
+    match /orgInvitations/{inviteId} {
+      allow read: if isAuthed();
+      allow write: if isAuthed();
+    }
   }
 }

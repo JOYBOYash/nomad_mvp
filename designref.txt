@@ -1,0 +1,24 @@
+ * Use of ALL CAPS for headings/emphasis.
+* Overuse of Italics & Bolding in paragraph texts.
+* Em-dashes (—), curly quotes, or other unnatural artifacts.
+* Heading texts doesn’t scale based on viewing devices (Desktop or mobile).
+* Fonts are NEVER supposed to be set to “ % ” units. 
+* In Tablet & mobile breakpoints the font size may need adjusting.
+* Use of font sizes below 14px for body text.
+* Using center-align for long text blocks in website views.
+* Mobile text blocks max is 4-5 lines, always left-align longer content.
+* Adding container width wider than 1300px max.
+* Using long single-line input fields wider than 400px on desktop.
+* Using stretched buttons on desktop (acceptable on mobile if needed).
+* For Insufficient spacing between sections, follow below -
+
+  		 a.Same background: 80–100px top/bottom padding per section. 
+  		 b.Different backgrounds: 120–160px padding at the junction.
+       
+* Repeating the same pattern more than 3 times, lacking any interruption, unless intentionally unique.  
+* Using Harsh high-contrast color combinations unless specified.
+* Overuse of gradients & glow effects.
+* Usage of Harsh Shadows.
+* Overuse of absolute black (#000000) unless specified.
+* Not using cursor: pointer for links and buttons.
+* Generic “Eyebrows” & “Pills” (floating badges, overly rounded tags).
