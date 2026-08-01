@@ -70,12 +70,13 @@ export const offlineSyncService = {
           await db.toggleBookmark(item.eventId, item.userId);
           syncedCount++;
         } else if (item.type === 'SUBMIT_REGISTRATION') {
-          if (item.payload && item.payload.answers) {
-            await db.submitRegistration(
-              item.eventId,
+          if (item.payload && item.payload.regType) {
+            await db.createRegistration(
               item.userId,
-              item.payload.answers,
-              item.payload.customFieldValues
+              item.eventId,
+              item.payload.regType || 'Solo',
+              'Free',
+              item.payload.referralCode
             );
           } else {
             await db.joinEvent(item.eventId, item.userId);

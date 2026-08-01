@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
+import React, { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Event, EventRegistration, EventCoordinator, TimelineItem, EventUpdate, TimelineItemType, UpdateType, UserReferralInfo } from '@/src/types';
 import { useAuth } from '@/src/lib/AuthContext';

@@ -54,7 +54,7 @@ export const reminderService = {
       try {
         await NotificationService.sendNotification(
           userId,
-          'System',
+          'Event Update',
           `Reminder Set: ${event.name}`,
           `You will receive alerts prior to ${event.name} starting on ${new Date(event.startDate).toLocaleDateString()}.`,
           event.id
