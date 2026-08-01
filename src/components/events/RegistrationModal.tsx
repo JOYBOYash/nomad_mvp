@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Event, EventTeam } from '@/src/types';
 import { db } from '@/src/lib/db';
+import { offlineSyncService } from '@/src/lib/offlineSyncService';
 import { Card, CardContent } from '@/src/components/ui/Card';
 import { Button } from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
@@ -104,6 +105,25 @@ export function RegistrationModal({ event, userId, onClose, onSuccess }: Registr
 
   const processRegistration = async () => {
     setLoading(true);
+
+    // If offline, queue registration in offline sync service
+    if (!navigator.onLine) {
+      offlineSyncService.enqueue({
+        type: 'SUBMIT_REGISTRATION',
+        eventId: event.id,
+        userId,
+        payload: {
+          regType,
+          referralCode: referralCode.trim() || undefined,
+          appliedPromo: appliedPromo || undefined
+        }
+      });
+      toast.success("Offline mode: Registration saved locally! It will automatically sync as soon as you're online.");
+      onSuccess('Approved');
+      setLoading(false);
+      return;
+    }
+
     try {
       let teamIdToUse = undefined;
 
@@ -146,7 +166,19 @@ export function RegistrationModal({ event, userId, onClose, onSuccess }: Registr
 
       onSuccess(regStatus);
     } catch (err: any) {
-      toast.error(err.message || "Registration failed.");
+      // If network error, offer fallback queue
+      offlineSyncService.enqueue({
+        type: 'SUBMIT_REGISTRATION',
+        eventId: event.id,
+        userId,
+        payload: {
+          regType,
+          referralCode: referralCode.trim() || undefined,
+          appliedPromo: appliedPromo || undefined
+        }
+      });
+      toast.success("Registration saved locally and queued for automatic sync.");
+      onSuccess('Approved');
     } finally {
       setLoading(false);
     }

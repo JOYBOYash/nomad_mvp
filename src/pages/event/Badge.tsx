@@ -50,12 +50,27 @@ export function Badge() {
 
     const reader = new FileReader();
     reader.onload = (event) => {
+      const resultStr = event.target?.result as string;
+      if (!resultStr) return;
+
+      if (file.size <= 3.5 * 1024 * 1024) {
+        if (templateId) {
+          const t = templates.find(x => x.id === templateId);
+          if (t) {
+            db.updateBadgeTemplate(templateId, t.name, t.description, resultStr).then(loadTemplates);
+          }
+        } else {
+          setNewImagePreview(resultStr);
+        }
+        return;
+      }
+
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
         let width = img.width;
         let height = img.height;
-        const maxDim = 400; // smaller for badges
+        const maxDim = 1200;
 
         if (width > maxDim || height > maxDim) {
           if (width > height) {
@@ -70,7 +85,11 @@ export function Badge() {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, width, height);
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, width, height);
+        }
 
         const dataUrl = canvas.toDataURL('image/png'); 
         
@@ -83,9 +102,7 @@ export function Badge() {
            setNewImagePreview(dataUrl);
         }
       };
-      if (typeof event.target?.result === 'string') {
-        img.src = event.target.result;
-      }
+      img.src = resultStr;
     };
     reader.readAsDataURL(file);
   };

@@ -20,7 +20,9 @@ import {
   Activity, 
   Lock, 
   FileText, 
-  Calendar 
+  Calendar,
+  Bell,
+  BellRing
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { Badge } from '../ui/Badge';
@@ -28,6 +30,9 @@ import { Skeleton } from '../ui/Skeleton';
 import { Button } from '../ui/Button';
 import { toast } from 'react-hot-toast';
 import { RegistrationModal } from '../events/RegistrationModal';
+import { ShareModal } from '../common/ShareModal';
+import { reminderService } from '@/src/lib/reminderService';
+import { offlineSyncService } from '@/src/lib/offlineSyncService';
 
 export function EventLayout() {
   const { eventId } = useParams();
@@ -37,6 +42,7 @@ export function EventLayout() {
   const [hasJoined, setHasJoined] = useState(false);
   const [isBanned, setIsBanned] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const [isReminderSet, setIsReminderSet] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showRegModal, setShowRegModal] = useState(false);
   const [isCoordinator, setIsCoordinator] = useState(false);
@@ -60,6 +66,7 @@ export function EventLayout() {
           const bookmarked = await db.isBookmarked(eventId, user.id);
           const coordinators = await db.getEventCoordinators(eventId);
           const acceptedCoord = coordinators.find(c => c.coordinator.userId === user.id && c.coordinator.status === 'Accepted');
+          const hasReminder = reminderService.isReminderSet(eventId, user.id);
           
           // Parse and record referral visits
           const searchParams = new URLSearchParams(window.location.search);
@@ -73,6 +80,7 @@ export function EventLayout() {
             setHasJoined(joined);
             setIsBanned(banned);
             setIsBookmarked(bookmarked);
+            setIsReminderSet(hasReminder);
             setIsCoordinator(!!acceptedCoord);
           }
         }
@@ -84,28 +92,52 @@ export function EventLayout() {
     return () => { active = false; };
   }, [eventId, user]);
 
+  const [showShareModal, setShowShareModal] = useState(false);
+
   const handleShare = () => {
     if (!event) return;
     if (navigator.vibrate) navigator.vibrate(50);
-    const url = window.location.href;
-    if (navigator.share) {
-      navigator.share({
-        title: event.name,
-        text: event.description,
-        url: url
-      }).catch(console.error);
-    } else {
-      navigator.clipboard.writeText(url);
-      toast.success('Link copied to clipboard!');
-    }
+    setShowShareModal(true);
   };
 
   const toggleBookmark = async () => {
     if (!user || !event) return;
     if (navigator.vibrate) navigator.vibrate(50);
-    const isNowBookmarked = await db.toggleBookmark(event.id, user.id);
-    setIsBookmarked(isNowBookmarked);
-    toast.success(isNowBookmarked ? 'Event Bookmarked' : 'Bookmark Removed');
+
+    // If offline, use offline background sync service
+    if (!navigator.onLine) {
+      const nextState = !isBookmarked;
+      setIsBookmarked(nextState);
+      offlineSyncService.enqueue({
+        type: 'TOGGLE_BOOKMARK',
+        eventId: event.id,
+        userId: user.id
+      });
+      toast.success(nextState ? 'Bookmark saved locally (Offline Mode)' : 'Bookmark removal queued');
+      return;
+    }
+
+    try {
+      const isNowBookmarked = await db.toggleBookmark(event.id, user.id);
+      setIsBookmarked(isNowBookmarked);
+      toast.success(isNowBookmarked ? 'Event Bookmarked' : 'Bookmark Removed');
+    } catch (err) {
+      const nextState = !isBookmarked;
+      setIsBookmarked(nextState);
+      offlineSyncService.enqueue({
+        type: 'TOGGLE_BOOKMARK',
+        eventId: event.id,
+        userId: user.id
+      });
+      toast.success('Bookmark update queued for auto-sync');
+    }
+  };
+
+  const handleToggleReminder = async () => {
+    if (!user || !event) return;
+    if (navigator.vibrate) navigator.vibrate(50);
+    const active = await reminderService.toggleReminder(event, user.id);
+    setIsReminderSet(active);
   };
 
   const handleJoin = async () => {
@@ -243,8 +275,30 @@ export function EventLayout() {
                 "shrink-0 bg-black/40 backdrop-blur-md border-[#2A2A2A] h-10 w-10 rounded-xl",
                 isBookmarked ? 'text-[#c9ff00] border-[#c9ff00]/30 bg-[#c9ff00]/20' : 'text-white hover:bg-black/60'
               )}
+              title={isBookmarked ? "Remove Bookmark" : "Bookmark Event"}
             >
               {isBookmarked ? <Bookmark size={18} className="fill-current" /> : <BookmarkPlus size={18} />}
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleToggleReminder} 
+              className={cn(
+                "shrink-0 bg-black/40 backdrop-blur-md border-[#2A2A2A] h-10 px-3.5 rounded-xl flex items-center gap-2 text-xs font-semibold transition-all",
+                isReminderSet ? 'text-[#c9ff00] border-[#c9ff00]/40 bg-[#c9ff00]/15' : 'text-zinc-300 hover:text-white hover:bg-black/60'
+              )}
+              title={isReminderSet ? "Reminder Enabled for this Event" : "Enable Remind Me Alerts"}
+            >
+              {isReminderSet ? (
+                <>
+                  <BellRing size={16} className="text-[#c9ff00]" />
+                  <span className="hidden sm:inline">Reminding</span>
+                </>
+              ) : (
+                <>
+                  <Bell size={16} />
+                  <span className="hidden sm:inline">Remind Me</span>
+                </>
+              )}
             </Button>
             {!isCreator && !hasJoined && (
               <Button 
@@ -322,6 +376,15 @@ export function EventLayout() {
             setShowRegModal(false);
             loadEvent();
           }} 
+        />
+      )}
+
+      {showShareModal && event && (
+        <ShareModal
+          event={event}
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          currentUserDisplayName={user?.name}
         />
       )}
     </div>

@@ -108,12 +108,22 @@ export function CreateEvent() {
 
     const reader = new FileReader();
     reader.onload = (event) => {
+      const resultStr = event.target?.result as string;
+      if (!resultStr) return;
+
+      // If file is under 3.5MB, keep 100% loss-free original data URL
+      if (file.size <= 3.5 * 1024 * 1024) {
+        setImagePreview(resultStr);
+        return;
+      }
+
+      // For larger files, scale cleanly up to 1920px with crisp 0.95 quality
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
         let width = img.width;
         let height = img.height;
-        const maxDim = 800;
+        const maxDim = 1920;
 
         if (width > maxDim || height > maxDim) {
           if (width > height) {
@@ -128,14 +138,16 @@ export function CreateEvent() {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, width, height);
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, width, height);
+        }
 
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.6); // Compress
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
         setImagePreview(dataUrl);
       };
-      if (typeof event.target?.result === 'string') {
-        img.src = event.target.result;
-      }
+      img.src = resultStr;
     };
     reader.readAsDataURL(file);
   };
@@ -196,13 +208,13 @@ export function CreateEvent() {
         return false;
       }
       
-      // Enforce maximum event duration of 7 days (1 week)
+      // Enforce maximum event duration of 14 days (2 weeks)
       const start = new Date(formState.startDate);
       const end = new Date(formState.endDate);
       const diffTime = Math.abs(end.getTime() - start.getTime());
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      if (diffDays > 7) {
-        toast.error("Live events cannot exceed 7 days (1 week) in duration");
+      if (diffDays > 14) {
+        toast.error("Live events cannot exceed 14 days (2 weeks) in duration");
         return false;
       }
     }

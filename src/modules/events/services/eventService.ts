@@ -1,6 +1,6 @@
 import { Event, EventParticipant, TokenTransaction, UserMission, ParticipationBadge, EventStatus, User } from '@/src/types';
 import { generateId } from '@/src/lib/utils';
-import { firestoreDb, storage, cleanPayload } from '@/src/lib/firebase';
+import { firestoreDb, storage, cleanPayload, auth } from '@/src/lib/firebase';
 import { collection, doc, getDoc, getDocs, setDoc, query, where, updateDoc, writeBatch, deleteDoc } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrorHandler';
@@ -13,6 +13,7 @@ export const EventService = {
       const events = snap.docs.map(d => d.data() as Event);
       const batch = writeBatch(firestoreDb);
       let modified = false;
+      const currentUserId = auth?.currentUser?.uid;
 
       // Auto-expire events that have passed their end dates
       for (const e of events) {
@@ -22,17 +23,21 @@ export const EventService = {
         if (Date.now() > end + 86400000) {
           e.status = 'Ended';
           e.updatedAt = new Date().toISOString();
-          batch.update(doc(firestoreDb, colName, e.id), { status: 'Ended', updatedAt: e.updatedAt });
           
-          const updateDocId = generateId();
-          batch.set(doc(firestoreDb, 'updates', updateDocId), {
-            id: updateDocId,
-            eventId: e.id,
-            title: `Event Status Updated: Ended`,
-            description: `The event has concluded automatically based on the end date.`,
-            createdAt: new Date().toISOString()
-          });
-          modified = true;
+          // Only the creator has write permission to change event details in Firestore
+          if (currentUserId && e.creatorId === currentUserId) {
+            batch.update(doc(firestoreDb, colName, e.id), { status: 'Ended', updatedAt: e.updatedAt });
+            
+            const updateDocId = generateId();
+            batch.set(doc(firestoreDb, 'updates', updateDocId), {
+              id: updateDocId,
+              eventId: e.id,
+              title: `Event Status Updated: Ended`,
+              description: `The event has concluded automatically based on the end date.`,
+              createdAt: new Date().toISOString()
+            });
+            modified = true;
+          }
         }
       }
       

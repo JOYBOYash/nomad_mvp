@@ -6,18 +6,28 @@ import { useAuth } from '../lib/AuthContext';
 import { Card, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Skeleton } from '../components/ui/Skeleton';
-import { ArrowRight, Settings, Plus } from 'lucide-react';
+import { ArrowRight, Settings, Plus, Share2 } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { motion } from 'motion/react';
 import { Button } from '../components/ui/Button';
+import { ShareModal } from '../components/common/ShareModal';
 
-const EventCard = ({ event, manage = false }: { event: Event, manage?: boolean, key?: Key }) => (
+const EventCard = ({ event, manage = false, onShare }: { event: Event, manage?: boolean, key?: Key, onShare: (e: Event) => void }) => (
   <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.2 }}>
-    <Card className="h-[400px] flex flex-col border border-[#2A2A2A] hover:border-[#c9ff00]/40 transition-all duration-300 hover:shadow-[0_0_35px_rgba(201,255,0,0.03)] bg-[#131313] overflow-hidden rounded-2xl">
+    <Card className="h-[400px] flex flex-col border border-[#2A2A2A] hover:border-[#c9ff00]/40 transition-all duration-300 hover:shadow-[0_0_35px_rgba(201,255,0,0.03)] bg-[#131313] overflow-hidden rounded-2xl relative">
+      <div className="absolute top-3.5 right-3.5 z-10">
+        <button 
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onShare(event); }} 
+          className="w-9 h-9 bg-black/80 backdrop-blur-md border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-200 hover:text-[#c9ff00] hover:border-[#c9ff00]/60 hover:bg-black active:scale-95 transition-all shadow-lg cursor-pointer"
+          title="Share Event Pass"
+        >
+          <Share2 size={16} />
+        </button>
+      </div>
       {event.imageUrl ? (
         <div className="h-44 bg-zinc-900 overflow-hidden relative group shrink-0 border-b border-[#2A2A2A]">
           <img src={event.imageUrl} alt={event.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-4 left-4">
             <Badge variant="secondary" className="backdrop-blur-md bg-black/80 text-white border border-[#2A2A2A] px-2.5 py-1">
               {event.status}
             </Badge>
@@ -26,7 +36,7 @@ const EventCard = ({ event, manage = false }: { event: Event, manage?: boolean, 
       ) : (
         <div className="h-44 bg-gradient-to-tr from-zinc-900 to-black flex items-center justify-center shrink-0 relative border-b border-[#2A2A2A]">
           <img src="https://www.dropbox.com/scl/fi/eez8in6tuf5mgf3b4scz1/Nomad.svg?rlkey=6x9d65a0tljcelq7n6gmiy9px&raw=1" alt="Nomad Logo" className="w-16 h-16 drop-shadow-md opacity-40 grayscale" />
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-4 left-4">
             <Badge variant="secondary" className="backdrop-blur-md bg-black/80 text-white border border-[#2A2A2A] px-2.5 py-1">
               {event.status}
             </Badge>
@@ -64,6 +74,7 @@ export function MyEvents() {
   const [createdEvents, setCreatedEvents] = useState<Event[]>([]);
   const [joinedEvents, setJoinedEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shareModalEvent, setShareModalEvent] = useState<Event | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -154,7 +165,7 @@ export function MyEvents() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-            {createdEvents.map(e => <EventCard key={e.id} event={e} manage />)}
+            {createdEvents.map(e => <EventCard key={e.id} event={e} manage onShare={(evt) => setShareModalEvent(evt)} />)}
           </div>
         )}
       </section>
@@ -171,10 +182,19 @@ export function MyEvents() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-            {joinedEvents.map(e => <EventCard key={e.id} event={e} />)}
+            {joinedEvents.map(e => <EventCard key={e.id} event={e} onShare={(evt) => setShareModalEvent(evt)} />)}
           </div>
         )}
       </section>
+
+      {shareModalEvent && (
+        <ShareModal
+          event={shareModalEvent}
+          isOpen={!!shareModalEvent}
+          onClose={() => setShareModalEvent(null)}
+          currentUserDisplayName={user?.name}
+        />
+      )}
     </motion.div>
   );
 }

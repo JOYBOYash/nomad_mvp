@@ -12,6 +12,7 @@ import { formatDate, calculateDistance } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'react-hot-toast';
 import { RegistrationModal } from '../components/events/RegistrationModal';
+import { ShareModal } from '../components/common/ShareModal';
 
 function CarouselSkeleton() {
   return (
@@ -226,6 +227,7 @@ export function Home() {
   const [location, setLocation] = useState<{lat: number, lng: number} | null>(null);
   const [selectedEventForModal, setSelectedEventForModal] = useState<{ event: Event, hasJoined: boolean, isCreator: boolean, isBookmarked: boolean, joins: number } | null>(null);
   const [showQuickRegister, setShowQuickRegister] = useState(false);
+  const [shareModalEvent, setShareModalEvent] = useState<Event | null>(null);
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -295,17 +297,7 @@ export function Home() {
 
   const handleShare = (event: Event) => {
     if (navigator.vibrate) navigator.vibrate(50);
-    const url = `${window.location.origin}/events/${event.id}`;
-    if (navigator.share) {
-      navigator.share({
-        title: event.name,
-        text: event.description,
-        url: url
-      }).catch(console.error);
-    } else {
-      navigator.clipboard.writeText(url);
-      toast.success('Link copied to clipboard!');
-    }
+    setShareModalEvent(event);
   };
 
   const allCategories = ['Technology', 'Music', 'Sports', 'Art', 'Food & Drink', 'Networking', 'Other'];
@@ -340,12 +332,20 @@ export function Home() {
           className="h-[480px] flex flex-col border border-[#2A2A2A] hover:border-[#c9ff00]/60 transition-all duration-300 shadow-md bg-[#131313] overflow-hidden relative rounded-2xl group cursor-pointer"
         >
           
-          <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(event); }} className="w-9 h-9 bg-black/60 backdrop-blur-md hover:bg-black/80 border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-300 hover:text-[#c9ff00] active:scale-95 transition-all cursor-pointer">
-              <Share2 size={15} />
+          <div className="absolute top-3.5 right-3.5 z-10 flex items-center gap-2">
+            <button 
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(event); }} 
+              className="w-9 h-9 bg-black/80 backdrop-blur-md border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-200 hover:text-[#c9ff00] hover:border-[#c9ff00]/60 hover:bg-black active:scale-95 transition-all shadow-lg cursor-pointer"
+              title="Share Event"
+            >
+              <Share2 size={16} />
             </button>
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleBookmark(event.id); }} className={`w-9 h-9 bg-black/60 backdrop-blur-md hover:bg-black/80 border border-[#2A2A2A] rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer ${isBookmarked ? 'text-[#c9ff00]' : 'text-zinc-300 hover:text-[#c9ff00]'}`}>
-              {isBookmarked ? <Bookmark size={15} className="fill-current text-[#c9ff00]" /> : <Bookmark size={15} />}
+            <button 
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleBookmark(event.id); }} 
+              className={`w-9 h-9 bg-black/80 backdrop-blur-md border border-[#2A2A2A] rounded-full flex items-center justify-center active:scale-95 transition-all shadow-lg cursor-pointer ${isBookmarked ? 'text-[#c9ff00] border-[#c9ff00]/40' : 'text-zinc-200 hover:text-[#c9ff00] hover:border-[#c9ff00]/60 hover:bg-black'}`}
+              title="Bookmark Event"
+            >
+              {isBookmarked ? <Bookmark size={16} className="fill-current text-[#c9ff00]" /> : <Bookmark size={16} />}
             </button>
           </div>
 
@@ -555,12 +555,12 @@ export function Home() {
                             {event.category && (
                               <span className="text-xs font-bold text-[#c9ff00] uppercase tracking-wider block">{event.category}</span>
                             )}
-                            <div className="flex gap-2">
-                              <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(event); }} className="w-9 h-9 bg-[#1A1A1A] hover:bg-[#202020] border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-400 hover:text-[#c9ff00] transition-colors cursor-pointer">
-                                <Share2 size={15} />
+                            <div className="flex items-center gap-2">
+                              <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(event); }} className="w-9 h-9 bg-[#1F1F1F] hover:bg-black border border-[#2A2A2A] hover:border-[#c9ff00]/60 rounded-full flex items-center justify-center text-zinc-300 hover:text-[#c9ff00] transition-all cursor-pointer shadow" title="Share Event">
+                                <Share2 size={16} />
                               </button>
-                              <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleBookmark(event.id); }} className="w-9 h-9 bg-[#1A1A1A] hover:bg-[#202020] border border-[#2A2A2A] rounded-full flex items-center justify-center text-zinc-400 hover:text-[#c9ff00] transition-colors cursor-pointer">
-                                <Bookmark size={15} className={isBookmarked ? "fill-current text-[#c9ff00]" : ""} />
+                              <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleBookmark(event.id); }} className={`w-9 h-9 bg-[#1F1F1F] hover:bg-black border border-[#2A2A2A] hover:border-[#c9ff00]/60 rounded-full flex items-center justify-center transition-all cursor-pointer shadow ${isBookmarked ? 'text-[#c9ff00] border-[#c9ff00]/40' : 'text-zinc-300 hover:text-[#c9ff00]'}`} title="Bookmark Event">
+                                <Bookmark size={16} className={isBookmarked ? "fill-current text-[#c9ff00]" : ""} />
                               </button>
                             </div>
                           </div>
@@ -844,6 +844,15 @@ export function Home() {
             setShowQuickRegister(false);
             setSelectedEventForModal(null);
           }}
+        />
+      )}
+
+      {shareModalEvent && (
+        <ShareModal
+          event={shareModalEvent}
+          isOpen={!!shareModalEvent}
+          onClose={() => setShareModalEvent(null)}
+          currentUserDisplayName={user?.name}
         />
       )}
     </div>

@@ -70,12 +70,20 @@ export function Rewards() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
+      const resultStr = event.target?.result as string;
+      if (!resultStr) return;
+
+      if (file.size <= 3.5 * 1024 * 1024) {
+        setNewImagePreview(resultStr);
+        return;
+      }
+
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
         let width = img.width;
         let height = img.height;
-        const maxDim = 800; // reasonable size for reward image
+        const maxDim = 1920;
         if (width > maxDim || height > maxDim) {
           if (width > height) {
             height = Math.round((height * maxDim) / width);
@@ -88,12 +96,14 @@ export function Rewards() {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, width, height);
-        setNewImagePreview(canvas.toDataURL('image/jpeg', 0.6));
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, width, height);
+        }
+        setNewImagePreview(canvas.toDataURL('image/jpeg', 0.95));
       };
-      if (typeof event.target?.result === 'string') {
-        img.src = event.target.result;
-      }
+      img.src = resultStr;
     };
     reader.readAsDataURL(file);
   };
