@@ -26,16 +26,29 @@ export function CalendarView() {
       );
     }
     
-    const load = async () => {
-      const all = await db.getEvents();
-      const live = all.filter(e => e.status !== 'Draft' && e.status !== 'Canceled');
-      const mapped = await Promise.all(live.map(async e => {
-        const hasJoined = await db.hasJoined(e.id, user!.id);
-        return { event: e, hasJoined };
-      }));
-      setEvents(mapped);
+    let unsubEvents: (() => void) | null = null;
+    let active = true;
+
+    if (user) {
+      unsubEvents = db.subscribeToEvents(async (all) => {
+        if (!active) return;
+        const live = all.filter(e => e.status !== 'Draft' && e.status !== 'Canceled');
+        try {
+          const mapped = await Promise.all(live.map(async e => {
+            const hasJoined = await db.hasJoined(e.id, user.id);
+            return { event: e, hasJoined };
+          }));
+          if (active) setEvents(mapped);
+        } catch (err) {
+          console.warn("Calendar real-time sync error:", err);
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+      if (unsubEvents) unsubEvents();
     };
-    if (user) load();
   }, [user]);
 
   const allCategories = ['Technology', 'Music', 'Sports', 'Art', 'Food & Drink', 'Networking', 'Other'];

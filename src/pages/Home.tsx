@@ -240,26 +240,38 @@ export function Home() {
 
   useEffect(() => {
     let active = true;
-    const loadEvents = async () => {
+    let unsubEvents: (() => void) | null = null;
+
+    if (user) {
       setLoading(true);
-      try {
-        const allEvents = await db.getEvents();
+
+      unsubEvents = db.subscribeToEvents(async (allEvents) => {
+        if (!active) return;
         const liveEvents = allEvents.filter(e => e.status === 'Live' || e.status === 'Upcoming');
         
-        const mapped = await Promise.all(liveEvents.map(async e => {
-          const hasJoined = await db.hasJoined(e.id, user!.id);
-          const isBookmarked = await db.isBookmarked(e.id, user!.id);
-          const isCreator = e.creatorId === user!.id;
-          const stats = await db.getEventOverviewStats(e.id);
-          return { event: e, hasJoined, isCreator, isBookmarked, joins: stats.participantsCount };
-        }));
-        if (active) setEvents(mapped);
-      } finally {
-        if (active) setLoading(false);
-      }
+        try {
+          const mapped = await Promise.all(liveEvents.map(async e => {
+            const hasJoined = await db.hasJoined(e.id, user.id);
+            const isBookmarked = await db.isBookmarked(e.id, user.id);
+            const isCreator = e.creatorId === user.id;
+            const stats = await db.getEventOverviewStats(e.id);
+            return { event: e, hasJoined, isCreator, isBookmarked, joins: stats.participantsCount };
+          }));
+          if (active) {
+            setEvents(mapped);
+            setLoading(false);
+          }
+        } catch (err) {
+          console.warn("Failed to update home events mapping:", err);
+          if (active) setLoading(false);
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+      if (unsubEvents) unsubEvents();
     };
-    if (user) loadEvents();
-    return () => { active = false; };
   }, [user]);
 
   const joinEvent = async (id: string) => {

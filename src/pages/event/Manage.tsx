@@ -37,12 +37,31 @@ export function Manage() {
   const [status, setStatus] = useState<'Draft' | 'Upcoming' | 'Live' | 'Ended' | 'Canceled'>('Draft');
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editTags, setEditTags] = useState('');
   const [editLocation, setEditLocation] = useState('');
   const [editLat, setEditLat] = useState('');
   const [editLng, setEditLng] = useState('');
   const [isUpdatingDetails, setIsUpdatingDetails] = useState(false);
+
+  const handleCoverImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Cover image size must be less than 5MB");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditImageUrl(reader.result as string);
+        toast.success("Cover image selected. Click 'Save Details' to apply.");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const loadEvent = async () => {
     if (!eventId) return;
@@ -54,6 +73,9 @@ export function Manage() {
         setStatus(e.status);
         setEditName(e.name);
         setEditDescription(e.description);
+        setEditImageUrl(e.imageUrl || '');
+        setEditStartDate(e.startDate ? new Date(e.startDate).toISOString().slice(0, 16) : '');
+        setEditEndDate(e.endDate ? new Date(e.endDate).toISOString().slice(0, 16) : '');
         setEditCategory(e.category || '');
         setEditTags(e.tags?.join(', ') || '');
         setEditLocation(e.locationAddress || '');
@@ -80,9 +102,24 @@ export function Manage() {
   };
 
   useEffect(() => {
+    let unsub: (() => void) | null = null;
     if (eventId && user) {
       loadEvent();
+      unsub = db.subscribeToEvent(eventId, (updated) => {
+        if (updated) {
+          setEvent(updated);
+          setStatus(updated.status);
+          // Sync form fields if not currently updating
+          setEditName(prev => prev || updated.name);
+          setEditDescription(prev => prev || updated.description);
+          setEditImageUrl(prev => prev || updated.imageUrl || '');
+          setEditCategory(prev => prev || updated.category || '');
+        }
+      });
     }
+    return () => {
+      if (unsub) unsub();
+    };
   }, [eventId, user]);
 
   // Registrations state
@@ -222,13 +259,16 @@ export function Manage() {
       await db.updateEventDetails(event.id, user!.id, {
         name: editName,
         description: editDescription,
+        imageUrl: editImageUrl || undefined,
+        startDate: editStartDate ? new Date(editStartDate).toISOString() : event.startDate,
+        endDate: editEndDate ? new Date(editEndDate).toISOString() : event.endDate,
         category: editCategory,
         tags,
         locationAddress: editLocation || undefined,
         lat: isNaN(lat) ? undefined : lat,
         lng: isNaN(lng) ? undefined : lng
       });
-      toast.success("Event details updated successfully!");
+      toast.success("Event details updated live!");
       reloadEvent();
     } catch (err: any) {
       toast.error(err.message);
@@ -523,6 +563,43 @@ export function Manage() {
             <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl">
               <CardContent className="pt-6">
                 <form onSubmit={handleUpdateDetails} className="space-y-5">
+                  {/* Cover Image Header Preview & Upload */}
+                  <div className="space-y-2">
+                    <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Event Cover Image</label>
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                      <div className="w-full sm:w-48 h-28 rounded-xl overflow-hidden border border-[#2A2A2A] bg-zinc-900 relative shrink-0">
+                        {editImageUrl ? (
+                          <img src={editImageUrl} alt="Cover Preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs font-mono">
+                            No Cover Image
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 space-y-2 w-full">
+                        <input 
+                          type="text" 
+                          value={editImageUrl}
+                          onChange={(e) => setEditImageUrl(e.target.value)}
+                          placeholder="Paste image URL (https://...)"
+                          className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-xs font-mono"
+                        />
+                        <div className="flex items-center gap-2">
+                          <label className="cursor-pointer bg-[#1A1A1A] hover:bg-[#252525] border border-[#2A2A2A] text-zinc-300 text-xs font-medium px-3 h-8 rounded-lg flex items-center justify-center transition-colors">
+                            Upload File
+                            <input 
+                              type="file" 
+                              accept="image/*" 
+                              onChange={handleCoverImageUpload} 
+                              className="hidden" 
+                            />
+                          </label>
+                          <span className="text-[11px] text-zinc-500">Supports PNG, JPG, WebP up to 5MB</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="space-y-1.5">
                     <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Event Name</label>
                     <input 
@@ -533,6 +610,30 @@ export function Manage() {
                       required
                     />
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Start Date & Time</label>
+                      <input 
+                        type="datetime-local" 
+                        value={editStartDate}
+                        onChange={(e) => setEditStartDate(e.target.value)}
+                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-xs font-mono"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">End Date & Time</label>
+                      <input 
+                        type="datetime-local" 
+                        value={editEndDate}
+                        onChange={(e) => setEditEndDate(e.target.value)}
+                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-xs font-mono"
+                        required
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-1.5">
                     <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Description</label>
                     <textarea 

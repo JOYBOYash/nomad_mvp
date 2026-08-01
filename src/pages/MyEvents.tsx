@@ -78,21 +78,31 @@ export function MyEvents() {
 
   useEffect(() => {
     let active = true;
-    const loadEvents = async () => {
+    let unsubEvents: (() => void) | null = null;
+
+    if (user) {
       setLoading(true);
-      try {
-        const allEvents = await db.getEvents();
-        if (active) {
-          setCreatedEvents(allEvents.filter(e => e.creatorId === user!.id));
-          const joined = await db.getJoinedEvents(user!.id);
-          if (active) setJoinedEvents(joined);
+      unsubEvents = db.subscribeToEvents(async (allEvents) => {
+        if (!active) return;
+        try {
+          const userCreated = allEvents.filter(e => e.creatorId === user.id);
+          const joined = await db.getJoinedEvents(user.id);
+          if (active) {
+            setCreatedEvents(userCreated);
+            setJoinedEvents(joined);
+            setLoading(false);
+          }
+        } catch (err) {
+          console.warn("MyEvents real-time sync error:", err);
+          if (active) setLoading(false);
         }
-      } finally {
-        if (active) setLoading(false);
-      }
+      });
+    }
+
+    return () => {
+      active = false;
+      if (unsubEvents) unsubEvents();
     };
-    if (user) loadEvents();
-    return () => { active = false; };
   }, [user]);
 
   if (loading) {

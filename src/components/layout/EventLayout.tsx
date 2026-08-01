@@ -56,11 +56,21 @@ export function EventLayout() {
 
   useEffect(() => {
     let active = true;
-    const fetchAll = async () => {
+    let unsubEvent: (() => void) | null = null;
+
+    if (eventId && user) {
       setLoading(true);
-      try {
-        if (eventId && user) {
-          await loadEvent();
+
+      // Subscribe to real-time event updates from Firestore
+      unsubEvent = db.subscribeToEvent(eventId, (updatedEvent) => {
+        if (active) {
+          setEvent(updatedEvent);
+          setLoading(false);
+        }
+      });
+
+      const fetchRelated = async () => {
+        try {
           const joined = await db.hasJoined(eventId, user.id);
           const banned = await db.checkIfBanned(eventId, user.id);
           const bookmarked = await db.isBookmarked(eventId, user.id);
@@ -83,13 +93,18 @@ export function EventLayout() {
             setIsReminderSet(hasReminder);
             setIsCoordinator(!!acceptedCoord);
           }
+        } catch (e) {
+          console.warn("Failed to fetch event metadata:", e);
         }
-      } finally {
-        if (active) setLoading(false);
-      }
+      };
+
+      fetchRelated();
+    }
+
+    return () => {
+      active = false;
+      if (unsubEvent) unsubEvent();
     };
-    fetchAll();
-    return () => { active = false; };
   }, [eventId, user]);
 
   const [showShareModal, setShowShareModal] = useState(false);

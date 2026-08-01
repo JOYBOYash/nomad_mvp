@@ -1,7 +1,7 @@
 import { Event, EventParticipant, TokenTransaction, UserMission, ParticipationBadge, EventStatus, User } from '@/src/types';
 import { generateId } from '@/src/lib/utils';
 import { firestoreDb, storage, cleanPayload, auth } from '@/src/lib/firebase';
-import { collection, doc, getDoc, getDocs, setDoc, query, where, updateDoc, writeBatch, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, query, where, updateDoc, writeBatch, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrorHandler';
 
@@ -117,6 +117,29 @@ export const EventService = {
     }
   },
 
+  subscribeToEvent(id: string, callback: (event: Event | null) => void): () => void {
+    const unsub = onSnapshot(doc(firestoreDb, 'events', id), (snapshot) => {
+      if (snapshot.exists()) {
+        callback(snapshot.data() as Event);
+      } else {
+        callback(null);
+      }
+    }, (error) => {
+      console.warn("Realtime event subscription error:", error);
+    });
+    return unsub;
+  },
+
+  subscribeToEvents(callback: (events: Event[]) => void): () => void {
+    const unsub = onSnapshot(collection(firestoreDb, 'events'), (snapshot) => {
+      const events = snapshot.docs.map(d => d.data() as Event);
+      callback(events);
+    }, (error) => {
+      console.warn("Realtime events list subscription error:", error);
+    });
+    return unsub;
+  },
+
   async updateEventDetails(eventId: string, currentUserId: string, updates: Partial<Event>): Promise<Event> {
     try {
       const eventRef = doc(firestoreDb, 'events', eventId);
@@ -126,7 +149,23 @@ export const EventService = {
       
       if (event.creatorId !== currentUserId) throw new Error("Unauthorized");
       
-      const updatedData = { ...updates, updatedAt: new Date().toISOString() };
+      let finalUpdates = { ...updates };
+
+      // Handle image upload if a new data URL is provided
+      if (updates.imageUrl && updates.imageUrl.startsWith('data:image') && storage) {
+        try {
+          const storageRef = ref(storage, `events/${eventId}_${Date.now()}.jpg`);
+          const uploadPromise = uploadString(storageRef, updates.imageUrl, 'data_url').then(() => getDownloadURL(storageRef));
+          const timeoutPromise = new Promise<string>((_, reject) => 
+            setTimeout(() => reject(new Error("Storage upload timed out")), 3000)
+          );
+          finalUpdates.imageUrl = await Promise.race([uploadPromise, timeoutPromise]);
+        } catch (storageError) {
+          console.warn("Storage upload failed or timed out during update, using inline payload:", storageError);
+        }
+      }
+
+      const updatedData = { ...finalUpdates, updatedAt: new Date().toISOString() };
       await updateDoc(eventRef, cleanPayload(updatedData));
       
       return { ...event, ...updatedData };
