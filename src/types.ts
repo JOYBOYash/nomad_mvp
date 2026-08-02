@@ -42,25 +42,121 @@ export interface Organization {
   followers?: string[]; // User IDs of followers
 }
 
+export interface EventVenue {
+  name?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postalCode?: string;
+  mapsUrl?: string;
+  lat?: number;
+  lng?: number;
+  onlineMeetingUrl?: string;
+  accommodationProvided?: boolean;
+  accommodationCost?: number;
+  accommodationContactPerson?: string;
+  accommodationPhone?: string;
+  accommodationEmail?: string;
+}
+
+export interface EventRegistrationConfig {
+  regType?: 'Solo' | 'Group' | 'Solo + Group';
+  status?: 'Open' | 'Upcoming' | 'Closed' | 'Waitlist' | 'Approval Required';
+  maxRegistrations?: number;
+  registrationOpens?: string;
+  registrationCloses?: string;
+  approvalRequired?: boolean;
+  waitlistEnabled?: boolean;
+  minTeamSize?: number;
+  maxTeamSize?: number;
+  allowTeamEdits?: boolean;
+  allowLateJoining?: boolean;
+  allowTeamMerge?: boolean;
+  teamLeaderPermissions?: boolean;
+}
+
+export interface EventFeesConfig {
+  mode?: 'Free' | 'Paid' | 'Donation';
+  currency?: string;
+  soloFee?: number;
+  groupFee?: number;
+  taxPercent?: number;
+  convenienceFee?: number;
+  couponSupport?: boolean;
+  paymentMethods?: ('UPI' | 'Cards' | 'Net Banking' | 'Wallet' | 'Offline')[];
+}
+
+export interface EventReferralConfig {
+  enabled?: boolean;
+  rewardType?: 'Tokens' | 'Discount' | 'Merch';
+  tiers?: ReferralTier[];
+  maxReferralsPerUser?: number;
+}
+
+export interface EventMissionSettings {
+  allowedTypes?: ('Solo' | 'Group' | 'QR' | 'Photo' | 'Manual Verification' | 'Coordinator Verification')[];
+  maxMissions?: number;
+  tokenPool?: number;
+  visibility?: 'Public' | 'Participants Only' | 'Locked';
+  unlockStrategy?: 'All At Once' | 'Sequential' | 'Timed Release';
+}
+
+export interface EventRewardSettings {
+  allowedCategories?: ('Merchandise' | 'Food' | 'Experience' | 'Coupons' | 'Digital')[];
+  inventoryEnabled?: boolean;
+  tokenEconomyEnabled?: boolean;
+  perUserLimit?: number;
+}
+
+export interface EventSocialsConfig {
+  supportEmail?: string;
+  supportPhone?: string;
+  website?: string;
+  discordUrl?: string;
+  instagramUrl?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
+  youtubeUrl?: string;
+  announcementPreferences?: string;
+}
+
 export interface Event {
   id: string;
   creatorId: string;
   name: string;
+  shortName?: string;
   description: string;
   startDate: string;
   endDate: string;
   status: EventStatus;
   imageUrl?: string;
+  bannerUrl?: string;
+  logoUrl?: string;
   category?: string;
+  subcategory?: string;
   tags?: string[];
+  eventTypes?: string[];
+  visibility?: 'Public' | 'Private' | 'Invite Only';
+  slug?: string;
+
   locationAddress?: string;
   lat?: number;
   lng?: number;
+  venue?: EventVenue;
+
   createdAt: string;
   updatedAt: string;
-  organizationId?: string; // Links event to an organization/sponsor
-  
-  // New settings fields
+  organizationId?: string;
+
+  registrationConfig?: EventRegistrationConfig;
+  feesConfig?: EventFeesConfig;
+  referralConfig?: EventReferralConfig;
+  missionSettings?: EventMissionSettings;
+  rewardSettings?: EventRewardSettings;
+  socialsConfig?: EventSocialsConfig;
+
+  // Legacy flat fields maintained for backwards compatibility
   isPaid?: boolean;
   soloPrice?: number;
   teamPrice?: number;
@@ -69,7 +165,6 @@ export interface Event {
   maxSeats?: number;
   minTeamSize?: number;
   maxTeamSize?: number;
-  visibility?: 'Public' | 'Private' | 'Invite Only';
   registrationDeadline?: string;
   registrationApprovalRequired?: boolean;
   enableReferrals?: boolean;

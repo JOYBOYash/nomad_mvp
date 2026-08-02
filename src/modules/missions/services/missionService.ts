@@ -47,6 +47,10 @@ export const MissionService = {
     }
   },
 
+  async createMission(eventId: string, creatorId: string, title: string, description: string, tokenReward: number, isActive: boolean = true): Promise<Mission> {
+    return this.addMission(eventId, creatorId, title, description, tokenReward, isActive);
+  },
+
   async getMissions(eventId: string, userId?: string) {
     try {
       const q = query(collection(firestoreDb, 'missions'), where('eventId', '==', eventId));

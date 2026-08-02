@@ -46,6 +46,10 @@ export const RewardService = {
     }
   },
 
+  async createReward(eventId: string, creatorId: string, name: string, description: string, tokenCost: number, inventory: number, imageUrl?: string): Promise<Reward> {
+    return this.addReward(eventId, creatorId, name, description, tokenCost, inventory, imageUrl);
+  },
+
   async getRewards(eventId: string): Promise<Reward[]> {
     try {
       const q = query(collection(firestoreDb, 'rewards'), where('eventId', '==', eventId));

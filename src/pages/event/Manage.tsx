@@ -1,6 +1,6 @@
-import React, { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import React, { useState, useEffect, FormEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Event, EventRegistration, EventCoordinator, TimelineItem, EventUpdate, TimelineItemType, UpdateType, UserReferralInfo } from '@/src/types';
+import { Event, EventRegistration, EventCoordinator, TimelineItem, EventUpdate, TimelineItemType, UpdateType, UserReferralInfo, User, EventTeam, Mission, Reward } from '@/src/types';
 import { useAuth } from '@/src/lib/AuthContext';
 import { db } from '@/src/lib/db';
 import { Card, CardHeader, CardContent } from '@/src/components/ui/Card';
@@ -10,8 +10,23 @@ import { toast } from 'react-hot-toast';
 import { 
   Settings, Users, Calendar, Megaphone, Share2, ShieldAlert, 
   Plus, Trash2, Check, X, Shield, Clock, MapPin, Sparkles, 
-  UserPlus, ToggleLeft, ToggleRight, Loader2, Award, ArrowUpRight, ArrowLeft
+  UserPlus, Loader2, Award, ArrowLeft, Search, Filter,
+  DollarSign, CheckCircle, Ban, UserX, Eye, Info, Layers, RefreshCw, FileText
 } from 'lucide-react';
+
+type TabType = 
+  | 'overview' 
+  | 'registration' 
+  | 'participants' 
+  | 'teams' 
+  | 'timeline' 
+  | 'missions' 
+  | 'rewards' 
+  | 'coordinators' 
+  | 'announcements' 
+  | 'referrals' 
+  | 'payments' 
+  | 'settings';
 
 export function Manage() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -23,108 +38,43 @@ export function Manage() {
   const [isCoordinator, setIsCoordinator] = useState(false);
   const [isCreator, setIsCreator] = useState(false);
   
-  // Navigation Tabs
-  const [activeTab, setActiveTab] = useState<'details' | 'registrations' | 'coordinators' | 'timeline' | 'updates' | 'referrals'>('details');
+  // 12 Operational Hub Tabs
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
 
-  // Loading States
+  // Tab Loading States
   const [loadingRegs, setLoadingRegs] = useState(false);
+  const [loadingTeams, setLoadingTeams] = useState(false);
   const [loadingCoords, setLoadingCoords] = useState(false);
   const [loadingTimeline, setLoadingTimeline] = useState(false);
   const [loadingUpdates, setLoadingUpdates] = useState(false);
   const [loadingReferrals, setLoadingReferrals] = useState(false);
+  const [loadingMissions, setLoadingMissions] = useState(false);
+  const [loadingRewards, setLoadingRewards] = useState(false);
 
   // Core Event Details State
   const [status, setStatus] = useState<'Draft' | 'Upcoming' | 'Live' | 'Ended' | 'Canceled'>('Draft');
   const [editName, setEditName] = useState('');
+  const [editShortName, setEditShortName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editImageUrl, setEditImageUrl] = useState('');
+  const [editBannerUrl, setEditBannerUrl] = useState('');
+  const [editLogoUrl, setEditLogoUrl] = useState('');
   const [editStartDate, setEditStartDate] = useState('');
   const [editEndDate, setEditEndDate] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editTags, setEditTags] = useState('');
   const [editLocation, setEditLocation] = useState('');
-  const [editLat, setEditLat] = useState('');
-  const [editLng, setEditLng] = useState('');
   const [isUpdatingDetails, setIsUpdatingDetails] = useState(false);
 
-  const handleCoverImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Cover image size must be less than 5MB");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setEditImageUrl(reader.result as string);
-        toast.success("Cover image selected. Click 'Save Details' to apply.");
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const loadEvent = async () => {
-    if (!eventId) return;
-    try {
-      const e = await db.getEvent(eventId);
-      if (e) {
-        setEvent(e);
-        setIsCreator(e.creatorId === user?.id);
-        setStatus(e.status);
-        setEditName(e.name);
-        setEditDescription(e.description);
-        setEditImageUrl(e.imageUrl || '');
-        setEditStartDate(e.startDate ? new Date(e.startDate).toISOString().slice(0, 16) : '');
-        setEditEndDate(e.endDate ? new Date(e.endDate).toISOString().slice(0, 16) : '');
-        setEditCategory(e.category || '');
-        setEditTags(e.tags?.join(', ') || '');
-        setEditLocation(e.locationAddress || '');
-        setEditLat(e.lat?.toString() || '');
-        setEditLng(e.lng?.toString() || '');
-
-        if (user) {
-          const coords = await db.getEventCoordinators(eventId);
-          const acceptedCoord = coords.find(c => c.coordinator.userId === user.id && c.coordinator.status === 'Accepted');
-          setIsCoordinator(!!acceptedCoord);
-        }
-      } else {
-        toast.error("Event not found");
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingEvent(false);
-    }
-  };
-
-  const reloadEvent = () => {
-    loadEvent();
-  };
-
-  useEffect(() => {
-    let unsub: (() => void) | null = null;
-    if (eventId && user) {
-      loadEvent();
-      unsub = db.subscribeToEvent(eventId, (updated) => {
-        if (updated) {
-          setEvent(updated);
-          setStatus(updated.status);
-          // Sync form fields if not currently updating
-          setEditName(prev => prev || updated.name);
-          setEditDescription(prev => prev || updated.description);
-          setEditImageUrl(prev => prev || updated.imageUrl || '');
-          setEditCategory(prev => prev || updated.category || '');
-        }
-      });
-    }
-    return () => {
-      if (unsub) unsub();
-    };
-  }, [eventId, user]);
-
-  // Registrations state
-  const [registrations, setRegistrations] = useState<any[]>([]);
+  // Registrations & Participants state
+  const [registrations, setRegistrations] = useState<{ registration: EventRegistration; user: User }[]>([]);
   const [bannedUsers, setBannedUsers] = useState<any[]>([]);
+  const [participantSearch, setParticipantSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Approved' | 'Pending' | 'Rejected' | 'Cancelled'>('All');
+  const [selectedUserDetail, setSelectedUserDetail] = useState<{ registration: EventRegistration; user: User } | null>(null);
+
+  // Teams state
+  const [teams, setTeams] = useState<{ team: EventTeam; leader: User; members: User[] }[]>([]);
 
   // Coordinators state
   const [coordinators, setCoordinators] = useState<any[]>([]);
@@ -135,7 +85,8 @@ export function Manage() {
     manageRewards: true,
     manageTimeline: true,
     publishUpdates: true,
-    checkInParticipants: true
+    checkInParticipants: true,
+    approveRegistrations: true
   });
 
   // Timeline state
@@ -160,18 +111,67 @@ export function Manage() {
   // Referrals state
   const [referrals, setReferrals] = useState<(UserReferralInfo & { user: any })[]>([]);
 
-  // General confirm dialog state
+  // Missions & Rewards state
+  const [missions, setMissions] = useState<Mission[]>([]);
+  const [newMission, setNewMission] = useState({ title: '', description: '', tokenReward: 100 });
+  const [rewards, setRewards] = useState<Reward[]>([]);
+  const [newReward, setNewReward] = useState({ name: '', description: '', tokenCost: 150, inventory: 20 });
+
+  // Dialog State
   const [confirmAction, setConfirmAction] = useState<{ type: 'status' | 'ban', payload: any, message: string } | null>(null);
 
-  const allCategories = ['Technology', 'Music', 'Sports', 'Art', 'Food & Drink', 'Networking', 'Other'];
+  const loadEvent = async () => {
+    if (!eventId) return;
+    try {
+      const e = await db.getEvent(eventId);
+      if (e) {
+        setEvent(e);
+        setIsCreator(e.creatorId === user?.id);
+        setStatus(e.status);
+        setEditName(e.name);
+        setEditShortName(e.shortName || '');
+        setEditDescription(e.description);
+        setEditImageUrl(e.imageUrl || '');
+        setEditBannerUrl(e.bannerUrl || '');
+        setEditLogoUrl(e.logoUrl || '');
+        setEditStartDate(e.startDate ? new Date(e.startDate).toISOString().slice(0, 16) : '');
+        setEditEndDate(e.endDate ? new Date(e.endDate).toISOString().slice(0, 16) : '');
+        setEditCategory(e.category || '');
+        setEditTags(e.tags?.join(', ') || '');
+        setEditLocation(e.locationAddress || '');
 
-  const loadBaseData = async () => {
-    if (!event) return;
-    const b = await db.getBannedUsers(event.id);
-    setBannedUsers(b);
+        if (user) {
+          const coords = await db.getEventCoordinators(eventId);
+          const acceptedCoord = coords.find(c => c.coordinator.userId === user.id && c.coordinator.status === 'Accepted');
+          setIsCoordinator(!!acceptedCoord);
+        }
+      } else {
+        toast.error("Event not found");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingEvent(false);
+    }
   };
 
-  // Fetch functions for tabs
+  useEffect(() => {
+    let unsub: (() => void) | null = null;
+    if (eventId && user) {
+      loadEvent();
+      unsub = db.subscribeToEvent(eventId, (updated) => {
+        if (updated) {
+          setEvent(updated);
+          setStatus(updated.status);
+        }
+      });
+    }
+    return () => {
+      if (unsub) unsub();
+    };
+  }, [eventId, user]);
+
+  // Load Data Depending on Active Tab
   const loadRegistrations = async () => {
     if (!event) return;
     setLoadingRegs(true);
@@ -182,6 +182,19 @@ export function Manage() {
       console.error(e);
     } finally {
       setLoadingRegs(false);
+    }
+  };
+
+  const loadTeams = async () => {
+    if (!event) return;
+    setLoadingTeams(true);
+    try {
+      const t = await db.getEventTeams(event.id);
+      setTeams(t);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingTeams(false);
     }
   };
 
@@ -237,189 +250,186 @@ export function Manage() {
     }
   };
 
-  // Effect to load respective tab data
+  const loadMissions = async () => {
+    if (!event) return;
+    setLoadingMissions(true);
+    try {
+      const m = await db.getMissions(event.id);
+      setMissions(m);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingMissions(false);
+    }
+  };
+
+  const loadRewards = async () => {
+    if (!event) return;
+    setLoadingRewards(true);
+    try {
+      const r = await db.getRewards(event.id);
+      setRewards(r);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingRewards(false);
+    }
+  };
+
   useEffect(() => {
     if (!event) return;
-    loadBaseData();
-    if (activeTab === 'registrations') loadRegistrations();
+    db.getBannedUsers(event.id).then(setBannedUsers).catch(console.error);
+
+    if (activeTab === 'registrations' || activeTab === 'participants' || activeTab === 'overview') loadRegistrations();
+    if (activeTab === 'teams') loadTeams();
     if (activeTab === 'coordinators') loadCoordinators();
     if (activeTab === 'timeline') loadTimeline();
-    if (activeTab === 'updates') loadUpdates();
+    if (activeTab === 'announcements') loadUpdates();
     if (activeTab === 'referrals') loadReferrals();
+    if (activeTab === 'missions') loadMissions();
+    if (activeTab === 'rewards') loadRewards();
   }, [event?.id, activeTab]);
 
-  // Actions: Details update
-  const handleUpdateDetails = async (e: FormEvent) => {
+  // Actions
+  const handleUpdateSettings = async (e: FormEvent) => {
     e.preventDefault();
+    if (!event || !user) return;
     setIsUpdatingDetails(true);
     try {
-      const tags = editTags.split(',').map(t => t.trim()).filter(t => t.length > 0);
-      const lat = parseFloat(editLat);
-      const lng = parseFloat(editLng);
-      await db.updateEventDetails(event.id, user!.id, {
+      await db.updateEventDetails(event.id, user.id, {
         name: editName,
+        shortName: editShortName,
         description: editDescription,
         imageUrl: editImageUrl || undefined,
+        bannerUrl: editBannerUrl || undefined,
+        logoUrl: editLogoUrl || undefined,
         startDate: editStartDate ? new Date(editStartDate).toISOString() : event.startDate,
         endDate: editEndDate ? new Date(editEndDate).toISOString() : event.endDate,
         category: editCategory,
-        tags,
-        locationAddress: editLocation || undefined,
-        lat: isNaN(lat) ? undefined : lat,
-        lng: isNaN(lng) ? undefined : lng
+        tags: editTags.split(',').map(t => t.trim()).filter(Boolean),
+        locationAddress: editLocation || undefined
       });
-      toast.success("Event details updated live!");
-      reloadEvent();
+      toast.success("Event configuration saved successfully!");
+      loadEvent();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err.message || "Failed to update event.");
     } finally {
       setIsUpdatingDetails(false);
     }
   };
 
-  // Actions: Status update
-  const requestStatusChange = (newStatus: 'Draft' | 'Upcoming' | 'Live' | 'Ended' | 'Canceled') => {
-    if (status === 'Ended' || status === 'Canceled') {
-      toast.error("Event has ended or is canceled. Status cannot be changed.");
-      return;
-    }
-    setConfirmAction({
-      type: 'status',
-      payload: newStatus,
-      message: `Are you sure you want to change the status to ${newStatus}? ${newStatus === 'Ended' || newStatus === 'Canceled' ? 'This action is irreversible.' : ''}`
-    });
-  };
-
   const executeStatusChange = async (newStatus: any) => {
+    if (!event || !user) return;
     try {
-      const updated = await db.setEventStatus(event.id, newStatus, user!.id);
+      const updated = await db.setEventStatus(event.id, newStatus, user.id);
       setStatus(updated.status);
       toast.success(`Event status updated to ${updated.status}.`);
-      reloadEvent();
+      loadEvent();
     } catch (e: any) {
       toast.error(e.message);
     }
   };
 
-  // Actions: Registration approvals
   const handleApproveRegistration = async (regId: string) => {
+    if (!user) return;
     try {
-      await db.updateRegistrationStatus(regId, 'Approved', user!.id);
-      toast.success("Registration approved successfully!");
+      await db.updateRegistrationStatus(regId, 'Approved', user.id);
+      toast.success("Participant approved!");
       loadRegistrations();
-      reloadEvent();
     } catch (err: any) {
-      toast.error(err.message || "Failed to approve.");
+      toast.error(err.message);
     }
   };
 
   const handleRejectRegistration = async (regId: string) => {
+    if (!user) return;
     try {
-      await db.updateRegistrationStatus(regId, 'Rejected', user!.id);
-      toast.success("Registration rejected.");
+      await db.updateRegistrationStatus(regId, 'Rejected', user.id);
+      toast.success("Participant registration declined.");
       loadRegistrations();
-      reloadEvent();
     } catch (err: any) {
-      toast.error(err.message || "Failed to reject.");
+      toast.error(err.message);
     }
   };
 
-  // Actions: Coordinator Invites
+  const handleBanUser = async (targetUserId: string) => {
+    if (!event || !window.confirm("Are you sure you want to ban this user from the event?")) return;
+    try {
+      await db.banUser(event.id, targetUserId, "Violation of event code of conduct");
+      toast.success("User banned from event.");
+      loadRegistrations();
+      db.getBannedUsers(event.id).then(setBannedUsers);
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleCreateMission = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!event || !user || !newMission.title) return;
+    try {
+      await db.createMission(event.id, user.id, newMission.title, newMission.description, newMission.tokenReward);
+      toast.success("Mission created!");
+      setNewMission({ title: '', description: '', tokenReward: 100 });
+      loadMissions();
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleCreateReward = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!event || !user || !newReward.name) return;
+    try {
+      await db.createReward(event.id, user.id, newReward.name, newReward.description, newReward.tokenCost, newReward.inventory);
+      toast.success("Reward item added!");
+      setNewReward({ name: '', description: '', tokenCost: 150, inventory: 20 });
+      loadRewards();
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  };
+
   const handleInviteCoordinator = async (e: FormEvent) => {
     e.preventDefault();
-    if (!inviteEmail.trim()) return;
+    if (!event || !user || !inviteEmail.trim()) return;
     try {
-      await db.inviteCoordinator(event.id, inviteEmail.trim(), coordPerms, user!.id);
-      toast.success(`Invitation sent to ${inviteEmail}!`);
+      await db.inviteCoordinator(event.id, inviteEmail.trim(), coordPerms, user.id);
+      toast.success(`Invitation dispatched to ${inviteEmail}!`);
       setInviteEmail('');
       loadCoordinators();
     } catch (err: any) {
-      toast.error(err.message || "Invitation failed.");
-    }
-  };
-
-  const handleTogglePermission = async (coordId: string, currentPerms: any, key: string) => {
-    try {
-      const updatedPerms = { ...currentPerms, [key]: !currentPerms[key] };
-      await db.updateCoordinatorPermissions(event.id, coordId, updatedPerms);
-      toast.success("Permissions updated");
-      loadCoordinators();
-    } catch (err: any) {
       toast.error(err.message);
     }
   };
 
-  const handleRemoveCoordinator = async (coordUserId: string) => {
-    if (!window.confirm("Remove this coordinator?")) return;
-    try {
-      await db.removeCoordinator(event.id, coordUserId, user!.id);
-      toast.success("Coordinator removed");
-      loadCoordinators();
-    } catch (err: any) {
-      toast.error(err.message);
-    }
-  };
-
-  // Actions: Timeline Management
   const handleAddTimelineItem = async (e: FormEvent) => {
     e.preventDefault();
-    if (!timelineForm.title.trim() || !timelineForm.startTime || !timelineForm.endTime) {
-      toast.error("Please complete all required fields");
-      return;
-    }
+    if (!event || !user || !timelineForm.title) return;
     try {
       await db.createTimelineItem(
         event.id,
         timelineForm.type,
-        timelineForm.title.trim(),
-        timelineForm.description.trim(),
-        timelineForm.location.trim(),
+        timelineForm.title,
+        timelineForm.description,
+        timelineForm.location || event.locationAddress || 'Main Venue',
         timelineForm.startTime,
-        timelineForm.endTime,
-        user!.id
+        timelineForm.endTime
       );
-      toast.success("Timeline agenda item added!");
-      setTimelineForm({
-        title: '',
-        description: '',
-        type: 'Session',
-        location: '',
-        startTime: '',
-        endTime: ''
-      });
+      toast.success("Timeline agenda entry added!");
+      setTimelineForm({ title: '', description: '', type: 'Session', location: '', startTime: '', endTime: '' });
       loadTimeline();
     } catch (err: any) {
       toast.error(err.message);
     }
   };
 
-  const handleDeleteTimelineItem = async (itemId: string) => {
-    if (!window.confirm("Delete this agenda slot?")) return;
-    try {
-      await db.deleteTimelineItem(itemId);
-      toast.success("Agenda slot deleted");
-      loadTimeline();
-    } catch (err: any) {
-      toast.error(err.message);
-    }
-  };
-
-  // Actions: Update Publishing
   const handlePublishAnnouncement = async (e: FormEvent) => {
     e.preventDefault();
-    if (!announcementForm.title.trim() || !announcementForm.description.trim()) {
-      toast.error("Please fill in title and description");
-      return;
-    }
+    if (!event || !user || !announcementForm.title) return;
     try {
-      await db.publishEventUpdate(
-        event.id,
-        announcementForm.title.trim(),
-        announcementForm.description.trim(),
-        announcementForm.type,
-        user!.id
-      );
-      toast.success("Announcement published & participants notified!");
+      await db.publishEventUpdate(event.id, announcementForm.title, announcementForm.description, announcementForm.type, user.id);
+      toast.success("Broadcast announcement sent!");
       setAnnouncementForm({ title: '', description: '', type: 'General' });
       loadUpdates();
     } catch (err: any) {
@@ -427,847 +437,684 @@ export function Manage() {
     }
   };
 
-  const handleConfirm = () => {
-    if (!confirmAction) return;
-    if (confirmAction.type === 'status') executeStatusChange(confirmAction.payload);
-    setConfirmAction(null);
-  };
-
-  // Count stats
-  const approvedCount = registrations.filter(r => r.status === 'Approved').length;
-  const pendingCount = registrations.filter(r => r.status === 'Pending').length;
+  // Filtered Participants List
+  const filteredParticipants = registrations.filter(r => {
+    const nameMatch = r.user.name.toLowerCase().includes(participantSearch.toLowerCase()) || r.user.email.toLowerCase().includes(participantSearch.toLowerCase());
+    const statusMatch = statusFilter === 'All' ? true : r.registration.status === statusFilter;
+    return nameMatch && statusMatch;
+  });
 
   if (loadingEvent) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center text-zinc-400">
         <Loader2 className="animate-spin text-[#c9ff00] mb-4" size={32} />
-        <span className="text-sm font-medium">Loading Operations Hub...</span>
+        <span className="text-sm font-medium">Loading Operations Center...</span>
       </div>
     );
   }
 
-  if (!event) {
-    return (
-      <div className="min-h-[400px] flex flex-col items-center justify-center text-zinc-400">
-        <ShieldAlert className="text-red-500 mb-4" size={32} />
-        <span className="text-sm font-medium">Event Not Found</span>
-        <Button onClick={() => navigate('/')} className="mt-4 bg-[#c9ff00] text-black font-bold text-xs h-9 px-4 rounded-xl">
-          Back to Home
-        </Button>
-      </div>
-    );
-  }
-
-  if (!isCreator && !isCoordinator) {
+  if (!event || (!isCreator && !isCoordinator)) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center text-zinc-400 p-6 text-center">
         <ShieldAlert className="text-red-500 mb-4" size={32} />
-        <span className="text-sm font-medium block max-w-md">Access Denied. You do not have organizer or coordinator permissions for this event.</span>
-        <Button onClick={() => navigate(`/events/${eventId}`)} className="mt-4 bg-[#c9ff00] text-black font-bold text-xs h-9 px-4 rounded-xl">
-          Back to Event
+        <span className="text-sm font-medium block max-w-md">Access Restricted. You do not have organizer permissions for this event.</span>
+        <Button onClick={() => navigate('/')} className="mt-4 bg-[#c9ff00] text-black font-bold text-xs h-9 px-4 rounded-xl">
+          Return to Explore
         </Button>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-8 text-left">
-      {confirmAction && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-          <div className="bg-[#131313] border border-[#2A2A2A] rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
-            <h3 className="text-xl font-bold text-white mb-2">Confirm Action</h3>
-            <p className="text-zinc-400 mb-6 text-sm leading-relaxed">{confirmAction.message}</p>
-            <div className="flex justify-end space-x-3">
-              <Button variant="outline" onClick={() => setConfirmAction(null)}>Cancel</Button>
-              <Button onClick={handleConfirm} className={confirmAction.type === 'status' && (confirmAction.payload === 'Ended' || confirmAction.payload === 'Canceled') ? 'bg-red-950/45 text-red-500 border border-red-500/30 hover:bg-red-900/30' : ''}>
-                Confirm
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+  const publicUrl = `${window.location.origin}/events/${event.id}`;
 
-      {/* Navigation & Header */}
-      <div className="flex flex-col gap-5">
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      {/* Header Banner */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#2A2A2A] pb-6">
         <div>
-          <Link 
-            to={`/events/${event.id}`} 
-            className="inline-flex items-center gap-2 text-zinc-400 hover:text-white transition-all text-xs font-semibold bg-[#1A1A1A]/80 border border-[#2A2A2A] hover:border-zinc-700 px-3.5 py-2.5 rounded-xl shadow-sm"
+          <div className="flex items-center gap-2">
+            <span className="text-[#c9ff00] font-mono text-xs uppercase tracking-widest font-bold">Event Operations Hub</span>
+            <Badge className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/30 font-mono text-[10px]">{status}</Badge>
+          </div>
+          <h1 className="text-3xl font-extrabold text-white font-sans mt-1 flex items-center gap-3">
+            {event.name}
+          </h1>
+          <p className="text-xs text-zinc-400 mt-1 font-mono">Event ID: {event.id} • Managed by {isCreator ? 'Owner' : 'Coordinator'}</p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(publicUrl);
+              toast.success("Event link copied to clipboard!");
+            }}
+            className="px-3.5 py-2 bg-[#1A1A1A] hover:bg-[#252525] border border-[#2A2A2A] text-white text-xs font-medium rounded-xl flex items-center gap-2"
           >
-            <ArrowLeft size={14} />
-            <span>Back to Event Dashboard</span>
+            <Share2 size={14} className="text-[#c9ff00]" /> Copy Link
+          </button>
+          <Link
+            to={`/events/${event.id}`}
+            className="px-4 py-2 bg-[#c9ff00] hover:bg-[#b8e600] text-black font-bold text-xs rounded-xl flex items-center gap-1.5 shadow"
+          >
+            View Public Page <ArrowLeft size={14} className="rotate-180" />
           </Link>
         </div>
+      </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#2A2A2A]/40 pb-5">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl md:text-3xl font-sans font-bold text-white tracking-tight">Event Operations Hub</h1>
-              <Badge variant="secondary" className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/20 font-mono text-[10px] uppercase font-bold tracking-wider">{event.name}</Badge>
-            </div>
-            <p className="text-zinc-400 text-xs md:text-sm mt-1">Deploy schedules, approve participants, configure permissions, and broadcast announcements.</p>
-          </div>
+      {/* 12 Operational Tabs Navigation Bar */}
+      <div className="overflow-x-auto pb-2 scrollbar-none border-b border-[#2A2A2A]">
+        <div className="flex items-center gap-2 min-w-max">
+          {[
+            { id: 'overview', label: 'Overview', icon: Info },
+            { id: 'registration', label: 'Registration', icon: FileText },
+            { id: 'participants', label: 'Participants', icon: Users, badge: registrations.length },
+            { id: 'teams', label: 'Teams', icon: Layers, badge: teams.length },
+            { id: 'timeline', label: 'Timeline', icon: Calendar },
+            { id: 'missions', label: 'Missions', icon: Award },
+            { id: 'rewards', label: 'Rewards', icon: Sparkles },
+            { id: 'coordinators', label: 'Coordinators', icon: Shield, badge: coordinators.length },
+            { id: 'announcements', label: 'Announcements', icon: Megaphone },
+            { id: 'referrals', label: 'Referrals', icon: Share2 },
+            { id: 'payments', label: 'Payments', icon: DollarSign },
+            { id: 'settings', label: 'Settings', icon: Settings }
+          ].map(tab => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as TabType)}
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-mono transition-all border ${
+                  active 
+                    ? 'bg-[#c9ff00] text-black font-bold border-[#c9ff00] shadow-md' 
+                    : 'bg-[#131313] text-zinc-400 border-[#2A2A2A] hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                <Icon size={14} className={active ? 'text-black' : 'text-[#c9ff00]'} />
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${active ? 'bg-black text-[#c9ff00]' : 'bg-[#2A2A2A] text-zinc-300'}`}>
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Responsive wrap-around Menu for Tabs */}
-      <div className="flex flex-wrap border-b border-[#2A2A2A] gap-1 select-none">
-        {[
-          { id: 'details', label: 'Details', icon: Settings },
-          { id: 'registrations', label: `Registrations (${pendingCount})`, icon: Users },
-          { id: 'coordinators', label: 'Coordinators', icon: Shield },
-          { id: 'timeline', label: 'Timeline Planner', icon: Calendar },
-          { id: 'updates', label: 'Announcements', icon: Megaphone },
-          { id: 'referrals', label: 'Referrals & Affiliates', icon: Share2 },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-3 border-b-2 font-bold text-xs md:text-sm tracking-wide transition-all whitespace-nowrap cursor-pointer ${
-                active 
-                  ? 'border-[#c9ff00] text-white bg-[#c9ff00]/5' 
-                  : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:border-zinc-800'
-              }`}
-            >
-              <Icon size={14} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* TAB CONTENT AREA */}
+      <div className="space-y-6">
+        {/* TAB 1: OVERVIEW */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="bg-[#131313] border-[#2A2A2A] p-5 rounded-2xl">
+                <span className="text-xs text-zinc-400 font-mono block">Total Registrations</span>
+                <span className="text-3xl font-extrabold text-white mt-1 block">{registrations.length}</span>
+                <span className="text-[11px] text-[#c9ff00] font-mono mt-2 block">Cap: {event.maxSeats || event.registrationConfig?.maxRegistrations || 'Unlimited'}</span>
+              </Card>
 
-      {/* TAB 1: DETAILS */}
-      {activeTab === 'details' && (
-        <div className="space-y-8 animate-in fade-in duration-200">
-          <section className="space-y-4">
-            <h2 className="text-xs font-bold font-sans uppercase tracking-wider text-zinc-400">Event status workflow</h2>
-            <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl">
-              <CardContent className="pt-6 flex flex-wrap gap-3 items-center">
-                <Button variant={status === 'Draft' ? 'primary' : 'outline'} onClick={() => requestStatusChange('Draft')} disabled={status === 'Ended' || status === 'Canceled'}>Draft</Button>
-                <Button variant={status === 'Upcoming' ? 'primary' : 'outline'} onClick={() => requestStatusChange('Upcoming')} disabled={status === 'Ended' || status === 'Canceled'}>Upcoming</Button>
-                <Button variant={status === 'Live' ? 'primary' : 'outline'} className={status === 'Live' ? 'bg-emerald-955/30 text-emerald-400 border border-emerald-500/20' : ''} onClick={() => requestStatusChange('Live')} disabled={status === 'Ended' || status === 'Canceled'}>Live</Button>
-                <Button variant={status === 'Ended' ? 'primary' : 'outline'} onClick={() => requestStatusChange('Ended')} disabled={status === 'Ended' || status === 'Canceled'}>End Event</Button>
-                <Button variant={status === 'Canceled' ? 'primary' : 'outline'} onClick={() => requestStatusChange('Canceled')} className="text-red-500 border-red-500/20 hover:bg-red-500/10" disabled={status === 'Canceled' || status === 'Ended'}>Cancel Event</Button>
-                <div className="ml-auto text-xs text-zinc-400">
-                  Status: <strong className="text-white bg-[#1A1A1A] border border-[#2A2A2A] px-2.5 py-1.5 rounded-lg ml-1 font-mono">{status?.toUpperCase()}</strong>
-                </div>
-              </CardContent>
+              <Card className="bg-[#131313] border-[#2A2A2A] p-5 rounded-2xl">
+                <span className="text-xs text-zinc-400 font-mono block">Approved Attendees</span>
+                <span className="text-3xl font-extrabold text-emerald-400 mt-1 block">
+                  {registrations.filter(r => r.registration.status === 'Approved').length}
+                </span>
+                <span className="text-[11px] text-zinc-400 font-mono mt-2 block">
+                  Pending: {registrations.filter(r => r.registration.status === 'Pending').length}
+                </span>
+              </Card>
+
+              <Card className="bg-[#131313] border-[#2A2A2A] p-5 rounded-2xl">
+                <span className="text-xs text-zinc-400 font-mono block">Active Teams</span>
+                <span className="text-3xl font-extrabold text-white mt-1 block">{teams.length}</span>
+                <span className="text-[11px] text-zinc-400 font-mono mt-2 block">Group Mode: {event.registrationConfig?.regType || 'Solo + Group'}</span>
+              </Card>
+
+              <Card className="bg-[#131313] border-[#2A2A2A] p-5 rounded-2xl">
+                <span className="text-xs text-zinc-400 font-mono block">Coordinators</span>
+                <span className="text-3xl font-extrabold text-white mt-1 block">{coordinators.length}</span>
+                <span className="text-[11px] text-zinc-400 font-mono mt-2 block">Banned Users: {bannedUsers.length}</span>
+              </Card>
+            </div>
+
+            {/* Quick Actions Panel */}
+            <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[#c9ff00]">Quick Operational Controls</h3>
+              <div className="flex flex-wrap gap-3">
+                {['Upcoming', 'Live', 'Ended', 'Canceled'].map(s => (
+                  <Button
+                    key={s}
+                    onClick={() => executeStatusChange(s)}
+                    disabled={status === s}
+                    className={`text-xs font-bold px-4 py-2 rounded-xl ${
+                      status === s 
+                        ? 'bg-[#c9ff00] text-black' 
+                        : 'bg-[#1A1A1A] border border-[#2A2A2A] text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    Set Status: {s}
+                  </Button>
+                ))}
+              </div>
             </Card>
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="text-xs font-bold font-sans uppercase tracking-wider text-zinc-400">Core parameters</h2>
-            <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl">
-              <CardContent className="pt-6">
-                <form onSubmit={handleUpdateDetails} className="space-y-5">
-                  {/* Cover Image Header Preview & Upload */}
-                  <div className="space-y-2">
-                    <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Event Cover Image</label>
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
-                      <div className="w-full sm:w-48 h-28 rounded-xl overflow-hidden border border-[#2A2A2A] bg-zinc-900 relative shrink-0">
-                        {editImageUrl ? (
-                          <img src={editImageUrl} alt="Cover Preview" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs font-mono">
-                            No Cover Image
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 space-y-2 w-full">
-                        <input 
-                          type="text" 
-                          value={editImageUrl}
-                          onChange={(e) => setEditImageUrl(e.target.value)}
-                          placeholder="Paste image URL (https://...)"
-                          className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-xs font-mono"
-                        />
-                        <div className="flex items-center gap-2">
-                          <label className="cursor-pointer bg-[#1A1A1A] hover:bg-[#252525] border border-[#2A2A2A] text-zinc-300 text-xs font-medium px-3 h-8 rounded-lg flex items-center justify-center transition-colors">
-                            Upload File
-                            <input 
-                              type="file" 
-                              accept="image/*" 
-                              onChange={handleCoverImageUpload} 
-                              className="hidden" 
-                            />
-                          </label>
-                          <span className="text-[11px] text-zinc-500">Supports PNG, JPG, WebP up to 5MB</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Event Name</label>
-                    <input 
-                      type="text" 
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm"
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Start Date & Time</label>
-                      <input 
-                        type="datetime-local" 
-                        value={editStartDate}
-                        onChange={(e) => setEditStartDate(e.target.value)}
-                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-xs font-mono"
-                        required
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">End Date & Time</label>
-                      <input 
-                        type="datetime-local" 
-                        value={editEndDate}
-                        onChange={(e) => setEditEndDate(e.target.value)}
-                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-xs font-mono"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Description</label>
-                    <textarea 
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      className="w-full px-4 py-3 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm min-h-[100px]"
-                      required
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Category</label>
-                      <select 
-                        value={editCategory}
-                        onChange={(e) => setEditCategory(e.target.value)}
-                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm cursor-pointer"
-                      >
-                        <option value="" className="bg-[#131313]">No Category</option>
-                        {allCategories.map(c => <option key={c} value={c} className="bg-[#131313]">{c}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Tags (Comma Separated)</label>
-                      <input 
-                        type="text" 
-                        value={editTags}
-                        onChange={(e) => setEditTags(e.target.value)}
-                        placeholder="e.g. startup, tech, networking"
-                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Location Address</label>
-                    <input 
-                      type="text" 
-                      value={editLocation}
-                      onChange={(e) => setEditLocation(e.target.value)}
-                      placeholder="e.g. 123 Main St"
-                      className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Latitude</label>
-                      <input 
-                        type="number" 
-                        step="any"
-                        value={editLat}
-                        onChange={(e) => setEditLat(e.target.value)}
-                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Longitude</label>
-                      <input 
-                        type="number" 
-                        step="any"
-                        value={editLng}
-                        onChange={(e) => setEditLng(e.target.value)}
-                        className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex justify-end pt-2">
-                    <Button type="submit" disabled={isUpdatingDetails} className="h-10 px-5 rounded-lg bg-[#c9ff00] text-black hover:bg-[#b1e500]">
-                      {isUpdatingDetails ? 'Saving...' : 'Save Details'}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          </section>
-        </div>
-      )}
-
-      {/* TAB 2: REGISTRATIONS & APPROVALS */}
-      {activeTab === 'registrations' && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          
-          {/* Capacity Progress Overview */}
-          <div className="grid grid-cols-3 gap-4">
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">Seats Confirmed</span>
-              <span className="text-2xl font-bold font-mono text-white mt-1 block">{approvedCount} {event.maxSeats ? `/ ${event.maxSeats}` : ''}</span>
-            </div>
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">Awaiting Review</span>
-              <span className="text-2xl font-bold font-mono text-amber-400 mt-1 block">{pendingCount}</span>
-            </div>
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">Banned List</span>
-              <span className="text-2xl font-bold font-mono text-red-400 mt-1 block">{bannedUsers.length}</span>
-            </div>
           </div>
+        )}
 
-          {/* Pending Applications Queue */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-zinc-400">Pending Registrations</h3>
-            {loadingRegs ? (
-              <div className="p-8 flex justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
-            ) : registrations.filter(r => r.status === 'Pending').length === 0 ? (
-              <div className="p-10 border border-dashed border-[#2A2A2A] rounded-xl text-center text-zinc-600 text-xs">No pending applications to review.</div>
-            ) : (
-              <div className="border border-[#2A2A2A] rounded-2xl bg-[#131313] divide-y divide-[#2A2A2A] overflow-hidden">
-                {registrations.filter(r => r.status === 'Pending').map((reg: any) => (
-                  <div key={reg.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <img src={reg.user?.avatarUrl} alt={reg.user?.name} className="w-10 h-10 rounded-full border border-[#2A2A2A] object-cover bg-zinc-900" />
-                      <div>
-                        <div className="font-bold text-sm text-white">{reg.user?.name}</div>
-                        <div className="text-xs text-zinc-500">{reg.user?.email}</div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[9px] font-bold bg-[#1A1A1A] text-zinc-400 border border-[#2A2A2A] px-1.5 py-0.5 rounded uppercase">{reg.registrationType}</span>
-                          <span className="text-[9px] font-bold bg-[#1A1A1A] text-zinc-400 border border-[#2A2A2A] px-1.5 py-0.5 rounded uppercase">{reg.paymentStatus}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button 
-                        size="sm" 
-                        onClick={() => handleRejectRegistration(reg.id)}
-                        className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs px-3 h-8 rounded-lg"
-                      >
-                        Reject
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        onClick={() => handleApproveRegistration(reg.id)}
-                        className="bg-[#c9ff00] hover:bg-[#b1e500] text-black text-xs font-bold px-3.5 h-8 rounded-lg"
-                      >
-                        Approve
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+        {/* TAB 2: REGISTRATION */}
+        {activeTab === 'registration' && (
+          <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-6">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <FileText className="text-[#c9ff00]" size={18} />
+              Registration Configuration
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+              <div className="p-4 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl space-y-2">
+                <span className="text-xs text-zinc-400 font-mono block">Registration Mode</span>
+                <span className="font-bold text-white block">{event.registrationConfig?.regType || 'Solo + Group'}</span>
+                <p className="text-xs text-zinc-400">Min Team: {event.registrationConfig?.minTeamSize || 1} • Max Team: {event.registrationConfig?.maxTeamSize || 4}</p>
               </div>
-            )}
-          </div>
 
-          {/* Active / Approved Participants */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-zinc-400">Approved Participants ({approvedCount})</h3>
-            {loadingRegs ? (
-              <div className="p-8 flex justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
-            ) : registrations.filter(r => r.status === 'Approved').length === 0 ? (
-              <div className="p-10 border border-dashed border-[#2A2A2A] rounded-xl text-center text-zinc-600 text-xs">No approved participants yet.</div>
-            ) : (
-              <div className="border border-[#2A2A2A] rounded-2xl bg-[#131313] divide-y divide-[#2A2A2A] overflow-hidden">
-                {registrations.filter(r => r.status === 'Approved').map((reg: any) => (
-                  <div key={reg.id} className="p-4 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <img src={reg.user?.avatarUrl} alt={reg.user?.name} className="w-9 h-9 rounded-full border border-[#2A2A2A] object-cover bg-zinc-900" />
-                      <div>
-                        <div className="font-semibold text-sm text-white">{reg.user?.name}</div>
-                        <div className="text-xs text-zinc-500">{reg.user?.email}</div>
-                      </div>
-                    </div>
-                    <Badge variant="success">APPROVED</Badge>
-                  </div>
-                ))}
+              <div className="p-4 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl space-y-2">
+                <span className="text-xs text-zinc-400 font-mono block">Approval Policy</span>
+                <span className="font-bold text-white block">{event.registrationConfig?.approvalRequired ? 'Manual Organizer Approval' : 'Automatic Approval'}</span>
+                <p className="text-xs text-zinc-400">Waitlist Enabled: {event.registrationConfig?.waitlistEnabled ? 'Yes' : 'No'}</p>
               </div>
-            )}
-          </div>
 
-          {/* Banned Users */}
-          {bannedUsers.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-[#2A2A2A]">
-              <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-red-500">Banned Participant Log</h3>
-              <div className="border border-red-950/20 bg-red-950/5 rounded-2xl divide-y divide-red-950/15 overflow-hidden">
-                {bannedUsers.map(b => (
-                  <div key={b.id} className="p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img src={b.user?.avatarUrl} alt={b.user?.name} className="w-9 h-9 rounded-full border border-red-900/30 object-cover bg-zinc-900 opacity-50 grayscale" />
-                      <div>
-                        <div className="font-semibold text-zinc-400 line-through text-sm">{b.user?.name}</div>
-                        <div className="text-xs text-red-400 mt-0.5">Reason: {b.reason}</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-red-950/30 text-red-400 border border-red-500/20 font-mono text-[9px]">BANNED</Badge>
-                  </div>
-                ))}
+              <div className="p-4 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl space-y-2">
+                <span className="text-xs text-zinc-400 font-mono block">Registration Closes</span>
+                <span className="font-bold text-white font-mono block">{event.registrationConfig?.registrationCloses || event.endDate}</span>
+              </div>
+
+              <div className="p-4 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl space-y-2">
+                <span className="text-xs text-zinc-400 font-mono block">Maximum Attendees</span>
+                <span className="font-bold text-[#c9ff00] text-lg font-mono block">{event.maxSeats || event.registrationConfig?.maxRegistrations || 250}</span>
               </div>
             </div>
-          )}
-
-        </div>
-      )}
-
-      {/* TAB 3: COORDINATORS SECTION */}
-      {activeTab === 'coordinators' && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          
-          {/* Invite Coordinator Form */}
-          <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl">
-            <CardHeader className="border-b border-[#2A2A2A] p-5">
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">Invite Event Coordinator</h3>
-              <p className="text-[11px] text-zinc-500">Coordinators help managing attendees, editing timelines, and sending updates.</p>
-            </CardHeader>
-            <CardContent className="p-6">
-              <form onSubmit={handleInviteCoordinator} className="space-y-5">
-                <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">User Email Address</label>
-                  <div className="flex gap-2">
-                    <input 
-                      type="email" 
-                      required
-                      placeholder="e.g. coordinator@nomad.com"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
-                      className="flex-1 px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] text-white text-sm"
-                    />
-                    <Button type="submit" className="h-11 px-5 rounded-xl bg-[#c9ff00] text-black font-bold text-xs flex items-center gap-1.5 shrink-0">
-                      <UserPlus size={14} />
-                      <span>Invite</span>
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Permissions checkboxes */}
-                <div className="space-y-2.5 pt-3 border-t border-[#2A2A2A]/50">
-                  <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">Assigned Permissions</span>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                    {[
-                      { key: 'manageParticipants', label: 'Approve & manage attendees' },
-                      { key: 'manageMissions', label: 'Manage quests & missions' },
-                      { key: 'manageRewards', label: 'Handle store & rewards' },
-                      { key: 'manageTimeline', label: 'Edit schedule agenda' },
-                      { key: 'publishUpdates', label: 'Broadcast critical news' },
-                      { key: 'checkInParticipants', label: 'Check in delegates live' }
-                    ].map(p => (
-                      <label key={p.key} className="flex items-center gap-2.5 bg-[#1A1A1A]/40 border border-[#2A2A2A]/40 p-3 rounded-lg cursor-pointer hover:border-[#c9ff00]/20 select-none">
-                        <input 
-                          type="checkbox" 
-                          checked={(coordPerms as any)[p.key]}
-                          onChange={(e) => setCoordPerms({ ...coordPerms, [p.key]: e.target.checked })}
-                          className="accent-[#c9ff00]"
-                        />
-                        <span className="text-zinc-300">{p.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </form>
-            </CardContent>
           </Card>
+        )}
 
-          {/* Active & Pending Coordinators List */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-zinc-400">Current Coordinators Team</h3>
-            {loadingCoords ? (
-              <div className="p-8 flex justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
-            ) : coordinators.length === 0 ? (
-              <div className="p-10 border border-dashed border-[#2A2A2A] rounded-xl text-center text-zinc-600 text-xs">You have not invited any coordinators yet.</div>
-            ) : (
-              <div className="space-y-4">
-                {coordinators.map(({ coordinator, user: coordUser }: any) => (
-                  <Card key={coordinator.id} className="bg-[#131313] border border-[#2A2A2A] rounded-xl">
-                    <CardContent className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                      <div className="flex items-center gap-3">
-                        <img src={coordUser?.avatarUrl} alt={coordUser?.name} className="w-10 h-10 rounded-full border border-[#2A2A2A] object-cover bg-zinc-900" />
-                        <div>
-                          <div className="font-bold text-sm text-white flex items-center gap-2">
-                            <span>{coordUser?.name || coordinator.userId}</span>
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
-                              coordinator.status === 'Accepted' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            }`}>
-                              {coordinator.status.toUpperCase()}
-                            </span>
-                          </div>
-                          <div className="text-xs text-zinc-500 mt-0.5">{coordUser?.email}</div>
-                        </div>
-                      </div>
+        {/* TAB 3: PARTICIPANTS */}
+        {activeTab === 'participants' && (
+          <div className="space-y-6">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+              {/* Search & Status Filters */}
+              <div className="relative w-full md:w-80">
+                <Search className="absolute left-3.5 top-3 text-zinc-500" size={16} />
+                <input 
+                  type="text" 
+                  placeholder="Search participants by name or email..." 
+                  value={participantSearch}
+                  onChange={(e) => setParticipantSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 h-10 bg-[#131313] border border-[#2A2A2A] rounded-xl text-xs text-white focus:outline-none focus:border-[#c9ff00]"
+                />
+              </div>
 
-                      {/* Permissions granular controls */}
-                      <div className="flex flex-col md:flex-row md:items-center gap-4">
-                        <div className="flex flex-wrap gap-1.5">
-                          {Object.keys(coordinator.permissions).map((permKey: string) => {
-                            const isGranted = coordinator.permissions[permKey];
-                            return (
-                              <button
-                                key={permKey}
-                                onClick={() => handleTogglePermission(coordinator.id, coordinator.permissions, permKey)}
-                                className={`text-[10px] font-mono font-bold px-2 py-1 rounded transition-colors border ${
-                                  isGranted 
-                                    ? 'bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/20' 
-                                    : 'bg-[#1A1A1A] text-zinc-600 border-zinc-800'
-                                }`}
-                              >
-                                {permKey.replace('manage', '').replace('checkIn', '')}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <Button 
-                          variant="danger" 
-                          size="icon" 
-                          onClick={() => handleRemoveCoordinator(coordinator.id)}
-                          className="h-8 w-8 rounded-lg text-red-400 hover:bg-red-500/10 shrink-0 self-end md:self-auto"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
+              <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto">
+                {['All', 'Approved', 'Pending', 'Rejected', 'Cancelled'].map(st => (
+                  <button
+                    key={st}
+                    onClick={() => setStatusFilter(st as any)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all border ${
+                      statusFilter === st 
+                        ? 'bg-[#c9ff00] text-black font-bold border-[#c9ff00]' 
+                        : 'bg-[#131313] text-zinc-400 border-[#2A2A2A] hover:text-white'
+                    }`}
+                  >
+                    {st}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-
-        </div>
-      )}
-
-      {/* TAB 4: TIMELINE PLANNER */}
-      {activeTab === 'timeline' && (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 animate-in fade-in duration-200">
-          
-          {/* Add Agenda Item Form */}
-          <div className="lg:col-span-2">
-            <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl sticky top-6">
-              <CardHeader className="border-b border-[#2A2A2A] p-5">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Add Agenda Slot</h3>
-                <p className="text-[11px] text-zinc-500">Insert schedules, workshops, sessions, or key networking breaks.</p>
-              </CardHeader>
-              <CardContent className="p-6">
-                <form onSubmit={handleAddTimelineItem} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Session Title</label>
-                    <input 
-                      type="text" 
-                      required
-                      placeholder="e.g. Keynote Address"
-                      value={timelineForm.title}
-                      onChange={(e) => setTimelineForm({ ...timelineForm, title: e.target.value })}
-                      className="w-full px-3.5 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Slot Type</label>
-                    <select 
-                      value={timelineForm.type}
-                      onChange={(e) => setTimelineForm({ ...timelineForm, type: e.target.value as any })}
-                      className="w-full px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs cursor-pointer"
-                    >
-                      {['Opening Ceremony', 'Session', 'Workshop', 'Break', 'Networking', 'Closing Ceremony'].map(t => (
-                        <option key={t} value={t} className="bg-[#131313]">{t}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Start Time</label>
-                      <input 
-                        type="datetime-local" 
-                        required
-                        value={timelineForm.startTime}
-                        onChange={(e) => setTimelineForm({ ...timelineForm, startTime: e.target.value })}
-                        className="w-full px-2.5 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-[11px]"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">End Time</label>
-                      <input 
-                        type="datetime-local" 
-                        required
-                        value={timelineForm.endTime}
-                        onChange={(e) => setTimelineForm({ ...timelineForm, endTime: e.target.value })}
-                        className="w-full px-2.5 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-[11px]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Room / Location</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. Main Auditorium"
-                      value={timelineForm.location}
-                      onChange={(e) => setTimelineForm({ ...timelineForm, location: e.target.value })}
-                      className="w-full px-3.5 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Description</label>
-                    <textarea 
-                      placeholder="Enter details, speaker info, etc."
-                      value={timelineForm.description}
-                      onChange={(e) => setTimelineForm({ ...timelineForm, description: e.target.value })}
-                      className="w-full px-3 py-2.5 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs min-h-[60px]"
-                    />
-                  </div>
-
-                  <div className="flex justify-start">
-                    <Button type="submit" className="h-10 rounded-lg bg-[#c9ff00] text-black font-bold text-xs flex items-center justify-center gap-1">
-                      <Plus size={14} />
-                      <span>Add to Timeline</span>
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Agenda items list */}
-          <div className="lg:col-span-3 space-y-4">
-            <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-zinc-400">Chronological Event Timeline</h3>
-            {loadingTimeline ? (
-              <div className="p-8 flex justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
-            ) : timelineItems.length === 0 ? (
-              <div className="p-10 border border-dashed border-[#2A2A2A] rounded-xl text-center text-zinc-600 text-xs">Timeline is currently empty. Define schedule slots.</div>
-            ) : (
-              <div className="relative border-l-2 border-[#2A2A2A] pl-5 ml-2.5 space-y-6">
-                {timelineItems.map((item) => (
-                  <div key={item.id} className="relative group text-left">
-                    {/* Circle Node indicator */}
-                    <div className="absolute -left-[27px] top-1 w-3 h-3 rounded-full bg-[#c9ff00] border-4 border-black group-hover:scale-125 transition-transform"></div>
-                    
-                    <div className="flex justify-between items-start gap-4">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-mono text-[#c9ff00] font-bold uppercase">{item.type}</span>
-                        <h4 className="text-sm font-bold text-white leading-snug">{item.title}</h4>
-                        <p className="text-[11px] text-zinc-400">{item.description}</p>
-                        
-                        <div className="flex flex-wrap items-center gap-3 text-[10px] text-zinc-500 mt-2">
-                          <span className="flex items-center gap-1">
-                            <Clock size={11} />
-                            <span>{new Date(item.startTime).toLocaleString([], {hour: '2-digit', minute:'2-digit', month: 'short', day: 'numeric'})} - {new Date(item.endTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                          </span>
-                          {item.location && (
-                            <span className="flex items-center gap-1">
-                              <MapPin size={11} />
-                              <span>{item.location}</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <Button 
-                        variant="danger" 
-                        size="icon" 
-                        onClick={() => handleDeleteTimelineItem(item.id)}
-                        className="h-7 w-7 rounded-md text-red-400 opacity-0 group-hover:opacity-100 hover:bg-red-500/10 transition-all shrink-0"
-                      >
-                        <Trash2 size={12} />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-        </div>
-      )}
-
-      {/* TAB 5: ANNOUNCEMENTS */}
-      {activeTab === 'updates' && (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 animate-in fade-in duration-200">
-          
-          {/* Dispatch Announcement Form */}
-          <div className="lg:col-span-2">
-            <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl sticky top-6">
-              <CardHeader className="border-b border-[#2A2A2A] p-5">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Broadcast Update</h3>
-                <p className="text-[11px] text-zinc-500">Publish urgent change alerts or announcements. Registered participants receive instant automated alerts.</p>
-              </CardHeader>
-              <CardContent className="p-6">
-                <form onSubmit={handlePublishAnnouncement} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Announcement Title</label>
-                    <input 
-                      type="text" 
-                      required
-                      placeholder="e.g. Schedule delay or venue shifts..."
-                      value={announcementForm.title}
-                      onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
-                      className="w-full px-3.5 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Classification</label>
-                    <select 
-                      value={announcementForm.type}
-                      onChange={(e) => setAnnouncementForm({ ...announcementForm, type: e.target.value as any })}
-                      className="w-full px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs cursor-pointer"
-                    >
-                      {['General', 'Schedule Change', 'Emergency', 'Mission Update', 'Reward Update', 'Venue Update'].map(t => (
-                        <option key={t} value={t} className="bg-[#131313]">{t}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Message Content</label>
-                    <textarea 
-                      required
-                      placeholder="Write your news update here..."
-                      value={announcementForm.description}
-                      onChange={(e) => setAnnouncementForm({ ...announcementForm, description: e.target.value })}
-                      className="w-full px-3 py-2.5 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg focus:outline-none focus:border-[#c9ff00] text-white text-xs min-h-[100px]"
-                    />
-                  </div>
-
-                  <div className="flex justify-start">
-                    <Button type="submit" className="h-10 rounded-lg bg-[#c9ff00] text-black font-bold text-xs flex items-center justify-center gap-1">
-                      <Megaphone size={14} />
-                      <span>Publish & Notify</span>
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Past Announcements Feed */}
-          <div className="lg:col-span-3 space-y-4">
-            <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-zinc-400">Broadcast Feed History</h3>
-            {loadingUpdates ? (
-              <div className="p-8 flex justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
-            ) : updates.length === 0 ? (
-              <div className="p-10 border border-dashed border-[#2A2A2A] rounded-xl text-center text-zinc-600 text-xs">No updates have been broadcasted yet.</div>
-            ) : (
-              <div className="space-y-3.5">
-                {updates.map((up) => (
-                  <Card key={up.id} className="bg-[#131313] border border-[#2A2A2A] rounded-xl text-left">
-                    <CardContent className="p-4 space-y-2">
-                      <div className="flex justify-between items-center">
-                        <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
-                          up.type === 'Emergency' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/20'
-                        }`}>
-                          {up.type?.toUpperCase()}
-                        </span>
-                        <span className="text-[10px] text-zinc-500">{new Date(up.createdAt).toLocaleDateString([], {month: 'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
-                      </div>
-                      <h4 className="text-xs font-bold text-white">{up.title}</h4>
-                      <p className="text-xs text-zinc-300 leading-relaxed">{up.description}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
-
-        </div>
-      )}
-
-      {/* TAB 6: REFERRALS */}
-      {activeTab === 'referrals' && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          
-          {/* Summary stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">Total Referral Codes</span>
-              <span className="text-2xl font-bold font-mono text-white mt-1 block">{referrals.length}</span>
             </div>
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">Link Visits</span>
-              <span className="text-2xl font-bold font-mono text-[#c9ff00] mt-1 block">
-                {referrals.reduce((sum, r) => sum + (r.visitsCount || 0), 0)}
-              </span>
-            </div>
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">referred conversions</span>
-              <span className="text-2xl font-bold font-mono text-emerald-400 mt-1 block">
-                {referrals.reduce((sum, r) => sum + (r.conversionsCount || 0), 0)}
-              </span>
-            </div>
-            <div className="bg-[#1A1A1A]/40 border border-[#2A2A2A] rounded-xl p-4">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase block tracking-wider">conversion rate</span>
-              <span className="text-2xl font-bold font-mono text-white mt-1 block">
-                {(() => {
-                  const visits = referrals.reduce((sum, r) => sum + (r.visitsCount || 0), 0);
-                  const convs = referrals.reduce((sum, r) => sum + (r.conversionsCount || 0), 0);
-                  return visits > 0 ? `${((convs / visits) * 100).toFixed(1)}%` : '0%';
-                })()}
-              </span>
-            </div>
-          </div>
 
-          {/* Leaderboard Table of Affiliates */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-bold font-sans uppercase tracking-wider text-zinc-400">Nomad Ambassador Leaderboard</h3>
-            {loadingReferrals ? (
-              <div className="p-8 flex justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
-            ) : referrals.length === 0 ? (
-              <div className="p-10 border border-dashed border-[#2A2A2A] rounded-xl text-center text-zinc-600 text-xs">No referral codes active yet. Affiliates can create codes in their dashboards.</div>
-            ) : (
-              <Card className="bg-[#131313] border border-[#2A2A2A] rounded-2xl overflow-hidden text-left">
+            {/* Participants Table */}
+            <Card className="bg-[#131313] border-[#2A2A2A] rounded-2xl overflow-hidden">
+              {loadingRegs ? (
+                <div className="p-8 text-center text-zinc-400">
+                  <Loader2 className="animate-spin text-[#c9ff00] mx-auto mb-2" size={24} />
+                  Fetching participant list...
+                </div>
+              ) : filteredParticipants.length === 0 ? (
+                <div className="p-8 text-center text-zinc-500 text-xs font-mono">
+                  No matching participants found.
+                </div>
+              ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-[#2A2A2A] bg-[#1A1A1A]/30 text-zinc-500 font-bold uppercase tracking-wider text-left">
-                        <th className="p-4">Rank</th>
-                        <th className="p-4">Ambassador</th>
-                        <th className="p-4">Affiliate Code</th>
-                        <th className="p-4 text-center">Visits</th>
-                        <th className="p-4 text-center">Conversions</th>
+                  <table className="w-full text-left text-xs text-zinc-300">
+                    <thead className="bg-[#1A1A1A] border-b border-[#2A2A2A] text-[11px] font-mono text-zinc-400 uppercase">
+                      <tr>
+                        <th className="p-4">Participant</th>
+                        <th className="p-4">Type</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4">Payment</th>
+                        <th className="p-4">Registered Date</th>
+                        <th className="p-4 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#2A2A2A]">
-                      {[...referrals]
-                        .sort((a, b) => (b.conversionsCount || 0) - (a.conversionsCount || 0))
-                        .map((ref, idx) => (
-                          <tr key={ref.id} className="hover:bg-[#1A1A1A]/20 transition-colors">
-                            <td className="p-4 font-mono font-bold text-zinc-500">
-                              {idx === 0 ? '🏆 1st' : idx === 1 ? '🥈 2nd' : idx === 2 ? '🥉 3rd' : `${idx + 1}th`}
-                            </td>
-                            <td className="p-4">
-                              <div className="flex items-center gap-2.5">
-                                <img src={ref.user?.avatarUrl} alt={ref.user?.name} className="w-7 h-7 rounded-full border border-[#2A2A2A] object-cover bg-zinc-900" />
-                                <span className="font-semibold text-white">{ref.user?.name || 'Ambassador'}</span>
+                      {filteredParticipants.map(({ registration, user: itemUser }) => (
+                        <tr key={registration.id} className="hover:bg-[#1A1A1A]/50 transition-colors">
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <img src={itemUser.avatarUrl} alt="" className="w-8 h-8 rounded-full border border-[#2A2A2A]" />
+                              <div>
+                                <span className="font-bold text-white block">{itemUser.name}</span>
+                                <span className="text-[10px] text-zinc-500 font-mono">{itemUser.email}</span>
                               </div>
-                            </td>
-                            <td className="p-4 font-mono font-bold text-[#c9ff00] uppercase">{ref.referralCode}</td>
-                            <td className="p-4 text-center font-mono text-zinc-400">{ref.visitsCount || 0}</td>
-                            <td className="p-4 text-center font-mono font-bold text-emerald-400">{ref.conversionsCount || 0}</td>
-                          </tr>
-                        ))}
+                            </div>
+                          </td>
+                          <td className="p-4 font-mono">{registration.registrationType}</td>
+                          <td className="p-4">
+                            <Badge className={
+                              registration.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
+                              registration.status === 'Pending' ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' :
+                              'bg-red-500/10 text-red-400 border-red-500/30'
+                            }>
+                              {registration.status}
+                            </Badge>
+                          </td>
+                          <td className="p-4 font-mono text-xs">{registration.paymentStatus}</td>
+                          <td className="p-4 font-mono text-zinc-400">{new Date(registration.createdAt).toLocaleDateString()}</td>
+                          <td className="p-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              {registration.status !== 'Approved' && (
+                                <button
+                                  onClick={() => handleApproveRegistration(registration.id)}
+                                  className="p-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-lg hover:bg-emerald-500/20"
+                                  title="Approve"
+                                >
+                                  <Check size={14} />
+                                </button>
+                              )}
+                              {registration.status !== 'Rejected' && (
+                                <button
+                                  onClick={() => handleRejectRegistration(registration.id)}
+                                  className="p-1.5 bg-red-500/10 text-red-400 border border-red-500/30 rounded-lg hover:bg-red-500/20"
+                                  title="Decline"
+                                >
+                                  <X size={14} />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => handleBanUser(itemUser.id)}
+                                className="p-1.5 bg-zinc-800 text-zinc-400 border border-[#2A2A2A] rounded-lg hover:text-red-400"
+                                title="Ban User"
+                              >
+                                <Ban size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
+              )}
+            </Card>
+          </div>
+        )}
+
+        {/* TAB 4: TEAMS */}
+        {activeTab === 'teams' && (
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Layers className="text-[#c9ff00]" size={18} />
+              Registered Event Teams ({teams.length})
+            </h3>
+            {teams.length === 0 ? (
+              <Card className="bg-[#131313] border-[#2A2A2A] p-8 text-center text-zinc-500 font-mono text-xs">
+                No teams have been formed for this event yet.
               </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {teams.map(({ team, leader, members }) => (
+                  <Card key={team.id} className="bg-[#131313] border-[#2A2A2A] p-5 rounded-2xl space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-base font-bold text-white">{team.name}</h4>
+                      <Badge className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/30 font-mono">{members.length + 1} Members</Badge>
+                    </div>
+                    <p className="text-xs text-zinc-400">Leader: <span className="text-white font-bold">{leader.name}</span> ({leader.email})</p>
+                    <div className="space-y-1 border-t border-[#2A2A2A] pt-2">
+                      <span className="text-[10px] text-zinc-500 uppercase font-mono block">Roster</span>
+                      <div className="flex flex-wrap gap-2">
+                        {members.map(m => (
+                          <span key={m.id} className="px-2 py-1 bg-[#1A1A1A] border border-[#2A2A2A] rounded-md text-[11px] text-zinc-300">
+                            {m.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
             )}
           </div>
+        )}
 
-        </div>
-      )}
+        {/* TAB 5: TIMELINE */}
+        {activeTab === 'timeline' && (
+          <div className="space-y-6">
+            <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[#c9ff00]">Add Timeline Entry</h3>
+              <form onSubmit={handleAddTimelineItem} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input 
+                  type="text" 
+                  placeholder="Title (e.g. Opening Remarks)" 
+                  value={timelineForm.title}
+                  onChange={(e) => setTimelineForm({ ...timelineForm, title: e.target.value })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white"
+                />
+                <select
+                  value={timelineForm.type}
+                  onChange={(e) => setTimelineForm({ ...timelineForm, type: e.target.value as TimelineItemType })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white"
+                >
+                  <option value="Opening Ceremony">Opening Ceremony</option>
+                  <option value="Session">Session</option>
+                  <option value="Workshop">Workshop</option>
+                  <option value="Break">Break</option>
+                  <option value="Networking">Networking</option>
+                  <option value="Closing Ceremony">Closing Ceremony</option>
+                </select>
+                <input 
+                  type="text" 
+                  placeholder="Location" 
+                  value={timelineForm.location}
+                  onChange={(e) => setTimelineForm({ ...timelineForm, location: e.target.value })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white"
+                />
+                <input 
+                  type="datetime-local" 
+                  value={timelineForm.startTime}
+                  onChange={(e) => setTimelineForm({ ...timelineForm, startTime: e.target.value })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white font-mono"
+                />
+                <input 
+                  type="datetime-local" 
+                  value={timelineForm.endTime}
+                  onChange={(e) => setTimelineForm({ ...timelineForm, endTime: e.target.value })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white font-mono"
+                />
+                <Button type="submit" className="bg-[#c9ff00] text-black font-bold text-xs h-10 px-4 rounded-lg flex items-center justify-center gap-1.5">
+                  <Plus size={14} /> Save Timeline Entry
+                </Button>
+              </form>
+            </Card>
 
+            <div className="space-y-3">
+              {timelineItems.map((item) => (
+                <div key={item.id} className="p-4 bg-[#131313] border border-[#2A2A2A] rounded-2xl flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-white text-sm">{item.title}</span>
+                      <Badge className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/30 text-[10px]">{item.type}</Badge>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1">{item.location} • {new Date(item.startTime).toLocaleString()}</p>
+                  </div>
+                  <button onClick={() => db.deleteTimelineItem(item.id).then(loadTimeline)} className="text-red-400 p-2">
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: MISSIONS */}
+        {activeTab === 'missions' && (
+          <div className="space-y-6">
+            <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[#c9ff00]">Create Participant Mission</h3>
+              <form onSubmit={handleCreateMission} className="space-y-3">
+                <input 
+                  type="text" 
+                  placeholder="Mission Title (e.g. Post on X with #NOMAD2026)" 
+                  value={newMission.title}
+                  onChange={(e) => setNewMission({ ...newMission, title: e.target.value })}
+                  className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-xs text-white"
+                />
+                <textarea 
+                  placeholder="Instructions for participants..." 
+                  value={newMission.description}
+                  onChange={(e) => setNewMission({ ...newMission, description: e.target.value })}
+                  className="w-full p-3 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-xs text-white"
+                  rows={2}
+                />
+                <div className="flex items-center gap-3">
+                  <input 
+                    type="number" 
+                    placeholder="Token Reward" 
+                    value={newMission.tokenReward}
+                    onChange={(e) => setNewMission({ ...newMission, tokenReward: parseInt(e.target.value) || 0 })}
+                    className="px-4 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-xs text-white"
+                  />
+                  <Button type="submit" className="bg-[#c9ff00] text-black font-bold text-xs h-10 px-5 rounded-xl">
+                    Publish Mission
+                  </Button>
+                </div>
+              </form>
+            </Card>
+
+            <div className="space-y-3">
+              {missions.map(m => (
+                <div key={m.id} className="p-4 bg-[#131313] border border-[#2A2A2A] rounded-2xl flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-white text-sm">{m.title}</span>
+                    <p className="text-xs text-zinc-400 mt-0.5">{m.description}</p>
+                  </div>
+                  <Badge className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/30 font-mono">+{m.tokenReward} Tokens</Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 7: REWARDS */}
+        {activeTab === 'rewards' && (
+          <div className="space-y-6">
+            <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[#c9ff00]">Add Reward Item</h3>
+              <form onSubmit={handleCreateReward} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input 
+                  type="text" 
+                  placeholder="Reward Name (e.g. Limited Edition Hoodie)" 
+                  value={newReward.name}
+                  onChange={(e) => setNewReward({ ...newReward, name: e.target.value })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white"
+                />
+                <input 
+                  type="number" 
+                  placeholder="Token Cost" 
+                  value={newReward.tokenCost}
+                  onChange={(e) => setNewReward({ ...newReward, tokenCost: parseInt(e.target.value) || 0 })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white"
+                />
+                <input 
+                  type="number" 
+                  placeholder="Available Inventory" 
+                  value={newReward.inventory}
+                  onChange={(e) => setNewReward({ ...newReward, inventory: parseInt(e.target.value) || 0 })}
+                  className="px-3 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg text-xs text-white"
+                />
+                <Button type="submit" className="bg-[#c9ff00] text-black font-bold text-xs h-10 px-5 rounded-lg">
+                  Add Reward to Inventory
+                </Button>
+              </form>
+            </Card>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {rewards.map(r => (
+                <Card key={r.id} className="bg-[#131313] border-[#2A2A2A] p-4 rounded-2xl space-y-2">
+                  <span className="font-bold text-white text-sm block">{r.name}</span>
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="text-[#c9ff00]">{r.tokenCost} Tokens</span>
+                    <span className="text-zinc-400">Stock: {r.inventory}</span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 8: COORDINATORS */}
+        {activeTab === 'coordinators' && (
+          <div className="space-y-6">
+            <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[#c9ff00]">Invite Event Coordinator</h3>
+              <form onSubmit={handleInviteCoordinator} className="flex gap-3">
+                <input 
+                  type="email" 
+                  placeholder="User email address..." 
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  className="flex-1 px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-xs text-white"
+                />
+                <Button type="submit" className="bg-[#c9ff00] text-black font-bold text-xs h-11 px-6 rounded-xl shrink-0">
+                  Send Invitation
+                </Button>
+              </form>
+            </Card>
+
+            <div className="space-y-3">
+              {coordinators.map(({ coordinator, user: coordUser }) => (
+                <div key={coordinator.id} className="p-4 bg-[#131313] border border-[#2A2A2A] rounded-2xl flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-white text-sm">{coordUser.name}</span>
+                    <span className="text-xs text-zinc-400 block font-mono">{coordUser.email}</span>
+                  </div>
+                  <Badge className="bg-[#c9ff00]/10 text-[#c9ff00] border-[#c9ff00]/30">{coordinator.status}</Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 9: ANNOUNCEMENTS */}
+        {activeTab === 'announcements' && (
+          <div className="space-y-6">
+            <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[#c9ff00]">Broadcast Broadcast Announcement</h3>
+              <form onSubmit={handlePublishAnnouncement} className="space-y-3">
+                <input 
+                  type="text" 
+                  placeholder="Announcement Title" 
+                  value={announcementForm.title}
+                  onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
+                  className="w-full px-4 h-11 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-xs text-white"
+                />
+                <textarea 
+                  placeholder="Message for participants..." 
+                  value={announcementForm.description}
+                  onChange={(e) => setAnnouncementForm({ ...announcementForm, description: e.target.value })}
+                  className="w-full p-3 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-xs text-white"
+                  rows={3}
+                />
+                <Button type="submit" className="bg-[#c9ff00] text-black font-bold text-xs h-10 px-6 rounded-xl">
+                  Broadcast Now
+                </Button>
+              </form>
+            </Card>
+
+            <div className="space-y-3">
+              {updates.map(u => (
+                <div key={u.id} className="p-4 bg-[#131313] border border-[#2A2A2A] rounded-2xl space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-white text-sm">{u.title}</span>
+                    <span className="text-[10px] text-zinc-500 font-mono">{new Date(u.createdAt).toLocaleString()}</span>
+                  </div>
+                  <p className="text-xs text-zinc-400">{u.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 10: REFERRALS */}
+        {activeTab === 'referrals' && (
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-white">Referral Conversions Leaderboard</h3>
+            <div className="space-y-2">
+              {referrals.map((r, i) => (
+                <div key={r.id} className="p-4 bg-[#131313] border border-[#2A2A2A] rounded-2xl flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-white text-sm">#{i+1} {r.user.name}</span>
+                    <span className="text-xs text-zinc-400 block font-mono">Code: {r.referralCode}</span>
+                  </div>
+                  <span className="text-sm font-extrabold text-[#c9ff00] font-mono">{r.conversionsCount} Conversions</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 11: PAYMENTS */}
+        {activeTab === 'payments' && (
+          <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-4">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <DollarSign className="text-[#c9ff00]" size={20} />
+              Payment & Fee Structure
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+              <div className="p-4 bg-[#1A1A1A] rounded-xl">
+                <span className="text-zinc-400 block mb-1">Fee Mode</span>
+                <span className="text-white font-bold text-sm block">{event.feesConfig?.mode || 'Free'}</span>
+              </div>
+              <div className="p-4 bg-[#1A1A1A] rounded-xl">
+                <span className="text-zinc-400 block mb-1">Currency</span>
+                <span className="text-white font-bold text-sm block">{event.feesConfig?.currency || 'USD'}</span>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* TAB 12: SETTINGS */}
+        {activeTab === 'settings' && (
+          <Card className="bg-[#131313] border-[#2A2A2A] p-6 rounded-2xl space-y-6">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Settings className="text-[#c9ff00]" size={20} />
+              Event Settings & Details
+            </h3>
+
+            <form onSubmit={handleUpdateSettings} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">Event Name</label>
+                  <input 
+                    type="text" 
+                    value={editName} 
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full px-4 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">Short Abbreviation</label>
+                  <input 
+                    type="text" 
+                    value={editShortName} 
+                    onChange={(e) => setEditShortName(e.target.value)}
+                    className="w-full px-4 h-10 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs text-zinc-400 block mb-1">Description</label>
+                <textarea 
+                  value={editDescription} 
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full p-3 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl text-white text-xs"
+                  rows={4}
+                />
+              </div>
+
+              <Button type="submit" disabled={isUpdatingDetails} className="bg-[#c9ff00] text-black font-bold text-xs h-10 px-6 rounded-xl">
+                {isUpdatingDetails ? <Loader2 className="animate-spin" size={16} /> : 'Save Configuration'}
+              </Button>
+            </form>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
