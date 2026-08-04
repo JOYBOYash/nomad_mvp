@@ -175,7 +175,7 @@ export function Profile() {
               <p className="text-zinc-400 text-sm font-medium">{user.email}</p>
               
               {/* Quick Summary Badges */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
                 <div className="text-xs text-zinc-400 bg-[#1A1A1A]/60 px-3 py-1.5 rounded-lg border border-[#2A2A2A]/40 flex items-center gap-1.5">
                   <ShieldCheck size={13} className="text-[#c9ff00]" />
                   <span>{stats.badgesCount}</span>
@@ -184,27 +184,18 @@ export function Profile() {
                   <Briefcase size={13} className="text-[#c9ff00]" />
                   <span>{stats.createdCount}</span>
                 </div>
+                
+                {/* Compact Edit Profile Icon Button */}
+                <Button 
+                  variant="outline" 
+                  onClick={() => setIsEditing(!isEditing)} 
+                  className="h-7 w-7 p-0 rounded-lg border border-[#2A2A2A]/40 bg-[#1A1A1A]/60 text-zinc-400 hover:text-[#c9ff00]"
+                  title={isEditing ? 'Cancel Edit' : 'Edit Profile'}
+                >
+                  <Edit2 size={12} />
+                </Button>
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto self-stretch md:self-start">
-            <Button 
-              variant="outline" 
-              onClick={() => setIsEditing(!isEditing)} 
-              className="h-10 text-xs font-semibold"
-            >
-              <Edit2 size={13} className="mr-1.5" />
-              <span>{isEditing ? 'Cancel Edit' : 'Edit Profile'}</span>
-            </Button>
-            <Button 
-              variant="danger" 
-              onClick={triggerLogoutConfirm} 
-              className="h-10 text-xs font-semibold"
-            >
-              <LogOut size={13} className="mr-1.5" />
-              <span>Logout</span>
-            </Button>
           </div>
         </div>
       </section>
@@ -353,6 +344,16 @@ export function Profile() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Sidebar Bottom Logout Button */}
+          <Button 
+            variant="danger" 
+            onClick={triggerLogoutConfirm} 
+            className="w-full h-11 text-xs font-bold border border-red-500/20 bg-red-950/10 text-red-400 hover:bg-red-950/20 rounded-2xl flex items-center justify-center gap-2 shadow cursor-pointer transition-all active:scale-[0.98]"
+          >
+            <LogOut size={13} />
+            <span>Logout Account</span>
+          </Button>
         </div>
 
         {/* Right Column (8-span on desktop): Modular Tabs Panel */}

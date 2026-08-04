@@ -78,7 +78,7 @@ service cloud.firestore {
     // Completed missions
     match /userMissions/{umId} {
       allow read: if isAuthed();
-      allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
+      allow create: if isAuthed();
     }
 
     // Token Transactions ledger

@@ -847,13 +847,13 @@ export function CreateEvent() {
 
           <div className="flex items-center gap-3 shrink-0">
             {isSaving ? (
-              <span className="text-xs text-zinc-500 flex items-center gap-1.5 font-mono">
-                <Loader2 size={12} className="animate-spin text-[#c9ff00]" /> Autosaving...
-              </span>
+              <div className="w-8 h-8 rounded-lg bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center text-zinc-500 shrink-0" title="Autosaving...">
+                <Loader2 size={14} className="animate-spin text-[#c9ff00]" />
+              </div>
             ) : (
-              <span className="text-xs text-zinc-400 font-mono flex items-center gap-1.5">
-                <Check size={12} className="text-[#c9ff00]" /> Draft saved
-              </span>
+              <div className="w-8 h-8 rounded-lg bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center text-zinc-400 shrink-0" title="Draft saved">
+                <Check size={14} className="text-[#c9ff00]" />
+              </div>
             )}
 
             <Button 
@@ -941,31 +941,29 @@ export function CreateEvent() {
             </div>
 
             {/* Mobile Horizontal Stepper */}
-            <div className="lg:hidden overflow-x-auto pb-2 scrollbar-none border-b border-[#2A2A2A]">
-              <div className="flex items-center gap-2 min-w-max">
-                {WIZARD_STEPS.map((step) => {
-                  const Icon = step.icon;
-                  const isActive = currentStep === step.id;
-                  const isCompleted = currentStep > step.id;
-                  return (
-                    <button
-                      key={step.id}
-                      type="button"
-                      onClick={() => handleStepClick(step.id)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-mono transition-all border cursor-pointer ${
-                        isActive 
-                          ? 'bg-[#c9ff00] text-black font-bold border-[#c9ff00]' 
-                          : isCompleted 
-                          ? 'bg-[#1A1A1A] text-zinc-300 border-[#2A2A2A]' 
-                          : 'bg-[#131313] text-zinc-500 border-[#2A2A2A]'
-                      }`}
-                    >
-                      <Icon size={13} className={isActive ? 'text-black' : isCompleted ? 'text-[#c9ff00]' : 'text-zinc-500'} />
-                      <span>{step.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="lg:hidden pb-4 border-b border-[#2A2A2A]">
+              {(() => {
+                const step = WIZARD_STEPS.find(s => s.id === currentStep);
+                if (!step) return null;
+                const Icon = step.icon;
+                return (
+                  <div className="flex items-center justify-between bg-[#131313] border border-[#2A2A2A] px-4 py-3 rounded-2xl">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-xl bg-[#c9ff00]/10 border border-[#c9ff00]/20 flex items-center justify-center">
+                        <Icon size={16} className="text-[#c9ff00]" />
+                      </div>
+                      <div className="text-left">
+                        <span className="text-[10px] font-extrabold text-[#c9ff00] uppercase tracking-widest font-mono">Current Step</span>
+                        <h4 className="text-sm font-bold text-white leading-tight mt-0.5">{step.title}</h4>
+                      </div>
+                    </div>
+                    {/* Visual progress fraction */}
+                    <div className="text-xs font-mono font-bold text-zinc-500 bg-[#1A1A1A] border border-[#2A2A2A] px-2.5 py-1 rounded-lg">
+                      {currentStep} / {WIZARD_STEPS.length}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -2133,9 +2131,7 @@ export function CreateEvent() {
                 <ArrowLeft size={16} /> Previous
               </Button>
 
-              <span className="text-xs font-mono text-zinc-500">
-                Step {currentStep} of {WIZARD_STEPS.length}
-              </span>
+
 
               {currentStep === WIZARD_STEPS.length ? (
                 <div className="relative group">

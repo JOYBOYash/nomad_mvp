@@ -11,8 +11,10 @@ import {
   Settings, Users, Calendar, Megaphone, Share2, ShieldAlert, 
   Plus, Trash2, Check, X, Shield, Clock, MapPin, Sparkles, 
   UserPlus, Loader2, Award, ArrowLeft, Search, Filter,
-  DollarSign, CheckCircle, Ban, UserX, Eye, Info, Layers, RefreshCw, FileText
+  DollarSign, CheckCircle, Ban, UserX, Eye, Info, Layers, RefreshCw, FileText,
+  ChevronDown
 } from 'lucide-react';
+import { cn } from '@/src/lib/utils';
 
 type TabType = 
   | 'overview' 
@@ -40,6 +42,7 @@ export function Manage() {
   
   // 12 Operational Hub Tabs
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [isTabDropdownOpen, setIsTabDropdownOpen] = useState(false);
 
   // Tab Loading States
   const [loadingRegs, setLoadingRegs] = useState(false);
@@ -502,7 +505,8 @@ export function Manage() {
       </div>
 
       {/* 12 Operational Tabs Navigation Bar */}
-      <div className="overflow-x-auto pb-2 scrollbar-none border-b border-[#2A2A2A]">
+      {/* Desktop tabs */}
+      <div className="hidden lg:block overflow-x-auto pb-2 scrollbar-none border-b border-[#2A2A2A]">
         <div className="flex items-center gap-2 min-w-max">
           {[
             { id: 'overview', label: 'Overview', icon: Info },
@@ -524,7 +528,7 @@ export function Manage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-mono transition-all border ${
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-mono transition-all border cursor-pointer ${
                   active 
                     ? 'bg-[#c9ff00] text-black font-bold border-[#c9ff00] shadow-md' 
                     : 'bg-[#131313] text-zinc-400 border-[#2A2A2A] hover:text-white hover:border-zinc-700'
@@ -541,6 +545,97 @@ export function Manage() {
             );
           })}
         </div>
+      </div>
+
+      {/* Mobile Custom Dropdown Tabs */}
+      <div className="block lg:hidden pb-2 relative z-20">
+        <button
+          onClick={() => setIsTabDropdownOpen(!isTabDropdownOpen)}
+          className="w-full flex items-center justify-between bg-[#131313] border border-[#2A2A2A] text-white rounded-xl px-4 py-3 text-sm font-sans font-bold hover:border-[#c9ff00]/40 transition-all cursor-pointer shadow-sm animate-none"
+        >
+          <div className="flex items-center gap-2.5">
+            {(() => {
+              const tabList = [
+                { id: 'overview', label: 'Overview', icon: Info },
+                { id: 'registration', label: 'Registration', icon: FileText },
+                { id: 'participants', label: 'Participants', icon: Users, badge: registrations.length },
+                { id: 'teams', label: 'Teams', icon: Layers, badge: teams.length },
+                { id: 'timeline', label: 'Timeline', icon: Calendar },
+                { id: 'missions', label: 'Missions', icon: Award },
+                { id: 'rewards', label: 'Rewards', icon: Sparkles },
+                { id: 'coordinators', label: 'Coordinators', icon: Shield, badge: coordinators.length },
+                { id: 'announcements', label: 'Announcements', icon: Megaphone },
+                { id: 'referrals', label: 'Referrals', icon: Share2 },
+                { id: 'payments', label: 'Payments', icon: DollarSign },
+                { id: 'settings', label: 'Settings', icon: Settings }
+              ];
+              const activeTabItem = tabList.find(tab => activeTab === tab.id) || tabList[0];
+              const ActiveIcon = activeTabItem.icon;
+              return (
+                <>
+                  <ActiveIcon size={16} className="text-[#c9ff00]" />
+                  <span className="font-sans text-sm font-bold">{activeTabItem.label}</span>
+                  {activeTabItem.badge !== undefined && activeTabItem.badge > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#c9ff00]/10 text-[#c9ff00] border border-[#c9ff00]/25">
+                      {activeTabItem.badge}
+                    </span>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+          <ChevronDown size={16} className={cn("text-zinc-400 transition-transform duration-200", isTabDropdownOpen && "rotate-180")} />
+        </button>
+
+        {isTabDropdownOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setIsTabDropdownOpen(false)} />
+            <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-[#131313] border border-[#2A2A2A] rounded-xl shadow-2xl p-1.5 z-50 space-y-0.5 max-h-72 overflow-y-auto scrollbar-none">
+              {[
+                { id: 'overview', label: 'Overview', icon: Info },
+                { id: 'registration', label: 'Registration', icon: FileText },
+                { id: 'participants', label: 'Participants', icon: Users, badge: registrations.length },
+                { id: 'teams', label: 'Teams', icon: Layers, badge: teams.length },
+                { id: 'timeline', label: 'Timeline', icon: Calendar },
+                { id: 'missions', label: 'Missions', icon: Award },
+                { id: 'rewards', label: 'Rewards', icon: Sparkles },
+                { id: 'coordinators', label: 'Coordinators', icon: Shield, badge: coordinators.length },
+                { id: 'announcements', label: 'Announcements', icon: Megaphone },
+                { id: 'referrals', label: 'Referrals', icon: Share2 },
+                { id: 'payments', label: 'Payments', icon: DollarSign },
+                { id: 'settings', label: 'Settings', icon: Settings }
+              ].map(tab => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setActiveTab(tab.id as TabType);
+                      setIsTabDropdownOpen(false);
+                    }}
+                    className={cn(
+                      "w-full flex items-center justify-between px-3.5 py-3 rounded-lg text-xs font-semibold text-left transition-all cursor-pointer",
+                      active 
+                        ? "bg-[#c9ff00] text-black font-extrabold" 
+                        : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon size={15} className={active ? "text-black" : "text-[#c9ff00]"} />
+                      <span>{tab.label}</span>
+                    </div>
+                    {tab.badge !== undefined && tab.badge > 0 && (
+                      <span className={cn("px-1.5 py-0.2 rounded-full text-[10px] font-bold", active ? "bg-black text-[#c9ff00]" : "bg-[#2A2A2A] text-zinc-300")}>
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
 
       {/* TAB CONTENT AREA */}

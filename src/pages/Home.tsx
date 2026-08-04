@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
-import { Calendar, Users, ArrowRight, Settings, Compass, Search, Bookmark, BookmarkPlus, Tag, Share2, MapPin, Flame, ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
+import { Calendar, Users, ArrowRight, Settings, Compass, Search, Bookmark, BookmarkPlus, Tag, Share2, MapPin, Flame, ChevronLeft, ChevronRight, X, ExternalLink, SlidersHorizontal } from 'lucide-react';
 import { formatDate, calculateDistance } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'react-hot-toast';
@@ -125,7 +125,7 @@ function EventCarousel({ events }: { events: any[] }) {
               </div>
 
               {/* Slide Content */}
-              <div className="absolute inset-0 z-10 flex flex-col justify-end p-6 sm:p-10 md:p-12 text-left">
+              <div className="absolute inset-0 z-10 flex flex-col justify-start sm:justify-end p-6 sm:p-10 md:p-12 text-left pt-6 sm:pt-10">
                 <div className="max-w-2xl space-y-3 sm:space-y-4">
                   {/* Badge Row */}
                   <div className="flex flex-wrap items-center gap-2">
@@ -134,14 +134,15 @@ function EventCarousel({ events }: { events: any[] }) {
                       Trending #{index + 1}
                     </span>
                     {event.category && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-zinc-855/80 backdrop-blur-md text-zinc-300 border border-zinc-700/50">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-[#1a1a1a]/80 backdrop-blur-md text-zinc-300 border border-zinc-700/50">
                         {event.category}
                       </span>
                     )}
                     {joins > 0 && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-black/60 backdrop-blur-md text-[#c9ff00] border border-[#c9ff00]/20">
                         <Users size={12} />
-                        {joins} Attending
+                        <span className="sm:inline hidden">{joins} Attending</span>
+                        <span className="inline sm:hidden">{joins}</span>
                       </span>
                     )}
                   </div>
@@ -157,14 +158,14 @@ function EventCarousel({ events }: { events: any[] }) {
                   </p>
 
                   {/* Date & Button Row */}
-                  <div className="flex flex-row flex-wrap items-center gap-3 pt-2">
-                    <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-black/40 backdrop-blur-md border border-[#2A2A2A] px-3 py-1.5 rounded-lg shrink-0">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-2">
+                    <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-black/40 backdrop-blur-md border border-[#2A2A2A] px-3 py-1.5 rounded-lg shrink-0 w-full sm:w-auto justify-center sm:justify-start">
                       <Calendar size={13} className="text-[#c9ff00]" />
                       <span>{formatDate(event.startDate)}</span>
                     </div>
                     
-                    <Link to={`/events/${event.id}`} className="shrink-0">
-                      <Button variant="primary" className="h-9 px-4 text-xs font-bold rounded-xl bg-[#c9ff00] hover:bg-[#b1e500] text-black border-none flex items-center justify-center shadow-md">
+                    <Link to={`/events/${event.id}`} className="w-full sm:w-auto shrink-0">
+                      <Button variant="primary" className="h-9 w-full sm:w-auto px-4 text-xs font-bold rounded-xl bg-[#c9ff00] hover:bg-[#b1e500] text-black border-none flex items-center justify-center shadow-md">
                         <span>Explore Event</span>
                         <ArrowRight size={14} className="ml-1.5 shrink-0" />
                       </Button>
@@ -224,6 +225,8 @@ export function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
+  const [isFilterPopupOpen, setIsFilterPopupOpen] = useState(false);
+  const [tempSelectedCategory, setTempSelectedCategory] = useState('');
   const [location, setLocation] = useState<{lat: number, lng: number} | null>(null);
   const [selectedEventForModal, setSelectedEventForModal] = useState<{ event: Event, hasJoined: boolean, isCreator: boolean, isBookmarked: boolean, joins: number } | null>(null);
   const [showQuickRegister, setShowQuickRegister] = useState(false);
@@ -449,62 +452,155 @@ export function Home() {
         </div>
       </section>
 
-      {/* 2. Search & Saved Toggle Bar */}
-      <section className="space-y-6">
-        <div className="flex flex-col md:flex-row gap-4 bg-[#131313] border border-[#2A2A2A] p-4 rounded-2xl shadow-xl md:items-center justify-between">
-          <div className="relative flex-1 flex items-center">
-            <Search size={18} className="absolute left-4 text-zinc-500 pointer-events-none z-10" />
-            <input 
-              type="text" 
-              placeholder="Search events by name, tags, description..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-[#1A1A1A]/50 border border-[#2A2A2A] rounded-xl focus:outline-none focus:border-[#c9ff00] focus:ring-1 focus:ring-[#c9ff00]/20 transition-all text-white font-sans text-sm placeholder:text-zinc-500"
-            />
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 md:w-auto shrink-0 items-stretch sm:items-center">
-            {/* Quick Saved Filter Button */}
-            <Button 
-              variant={showBookmarkedOnly ? "primary" : "secondary"} 
+      {/* 2. Unified Search & Filters Bar */}
+      <section className="space-y-4">
+        <div className="relative flex flex-row items-center bg-[#131313] border border-[#2A2A2A] rounded-xl shadow-lg pl-4 pr-2.5 py-1.5 focus-within:border-[#c9ff00] focus-within:ring-1 focus-within:ring-[#c9ff00]/20 transition-all">
+          <Search size={18} className="text-zinc-500 pointer-events-none mr-2.5 shrink-0 z-10" />
+          <input 
+            type="text" 
+            placeholder="Search events..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-white font-sans text-sm placeholder:text-zinc-500 py-1.5"
+          />
+          {/* Clickable Icons Container nested inside the bar on the right */}
+          <div className="flex items-center gap-1.5 shrink-0 pl-2">
+            {/* Saved Events Toggle */}
+            <button
               onClick={() => {
                 if (navigator.vibrate) navigator.vibrate(20);
                 setShowBookmarkedOnly(!showBookmarkedOnly);
-              }} 
-              className="flex items-center justify-center gap-2 h-11 px-5 rounded-xl"
+              }}
+              className={`p-2 rounded-lg border transition-all cursor-pointer ${
+                showBookmarkedOnly 
+                  ? 'bg-[#c9ff00] border-transparent text-black' 
+                  : 'bg-[#2A2A2A]/40 border-[#3A3A3A] text-zinc-400 hover:text-white'
+              }`}
+              title="Filter by Saved Events"
             >
-              <Bookmark size={16} className={showBookmarkedOnly ? "fill-current" : ""} /> 
-              <span>Saved Events</span>
-            </Button>
+              <Bookmark size={15} className={showBookmarkedOnly ? "fill-current" : ""} />
+            </button>
+
+            {/* Category Filter Popup Trigger */}
+            <button
+              onClick={() => {
+                if (navigator.vibrate) navigator.vibrate(20);
+                setTempSelectedCategory(selectedCategory);
+                setIsFilterPopupOpen(true);
+              }}
+              className={`p-2 rounded-lg border transition-all cursor-pointer ${
+                selectedCategory !== ''
+                  ? 'bg-[#c9ff00] border-transparent text-black'
+                  : 'bg-[#2A2A2A]/40 border-[#3A3A3A] text-zinc-400 hover:text-white'
+              }`}
+              title="Choose Categories"
+            >
+              <SlidersHorizontal size={15} />
+            </button>
           </div>
         </div>
 
-        {/* 3. Quick Filters / Categories Row */}
-        <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none mask-image-right">
-          <button
-            onClick={() => setSelectedCategory('')}
-            className={`px-4 py-2 text-xs font-semibold rounded-full border transition-all shrink-0 cursor-pointer ${
-              selectedCategory === '' 
-                ? 'bg-[#c9ff00] text-black border-transparent' 
-                : 'bg-[#131313] text-zinc-400 border-[#2A2A2A] hover:text-white hover:border-[#3A3A3A]'
-            }`}
-          >
-            All Events
-          </button>
-          {allCategories.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2 text-xs font-semibold rounded-full border transition-all shrink-0 cursor-pointer ${
-                selectedCategory === cat 
-                  ? 'bg-[#c9ff00] text-black border-transparent' 
-                  : 'bg-[#131313] text-[#D0D0D0] border-[#2A2A2A] hover:text-white hover:border-[#3A3A3A]'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {/* Selected Category Tag Indicator (if any category is active) */}
+        {selectedCategory && (
+          <div className="flex items-center gap-2 px-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Active Category:</span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#c9ff00]/10 text-[#c9ff00] border border-[#c9ff00]/20">
+              {selectedCategory}
+              <button 
+                onClick={() => setSelectedCategory('')} 
+                className="hover:text-white ml-1 font-bold text-zinc-400 cursor-pointer"
+              >
+                &times;
+              </button>
+            </span>
+          </div>
+        )}
       </section>
+
+      {/* Category Filter Popup Modal */}
+      <AnimatePresence>
+        {isFilterPopupOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsFilterPopupOpen(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            />
+            
+            {/* Modal Body */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-sm bg-[#131313] border border-[#2A2A2A] p-6 rounded-2xl shadow-2xl z-10 text-left space-y-5"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-white">Filter Categories</h3>
+                <button 
+                  onClick={() => setIsFilterPopupOpen(false)}
+                  className="text-zinc-500 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setTempSelectedCategory('')}
+                  className={`px-3 py-2.5 text-xs font-semibold rounded-xl border text-center transition-all cursor-pointer ${
+                    tempSelectedCategory === '' 
+                      ? 'bg-[#c9ff00] text-black border-transparent font-bold' 
+                      : 'bg-[#1A1A1A] text-zinc-400 border-[#2A2A2A]/60 hover:text-white'
+                  }`}
+                >
+                  All Events
+                </button>
+                {allCategories.map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => setTempSelectedCategory(cat)}
+                    className={`px-3 py-2.5 text-xs font-semibold rounded-xl border text-center transition-all cursor-pointer ${
+                      tempSelectedCategory === cat 
+                        ? 'bg-[#c9ff00] text-black border-transparent font-bold' 
+                        : 'bg-[#1A1A1A] text-zinc-400 border-[#2A2A2A]/60 hover:text-white'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="pt-2 flex items-center gap-3">
+                <Button 
+                  onClick={() => {
+                    setSelectedCategory(tempSelectedCategory);
+                    setIsFilterPopupOpen(false);
+                    toast.success(tempSelectedCategory ? `Filtering by ${tempSelectedCategory}` : "Showing all events");
+                  }}
+                  className="flex-1 bg-[#c9ff00] hover:bg-[#b1e500] text-black font-extrabold text-xs h-10 rounded-xl"
+                >
+                  Apply Filters
+                </Button>
+                <Button 
+                  variant="ghost"
+                  onClick={() => {
+                    setTempSelectedCategory('');
+                    setSelectedCategory('');
+                    setIsFilterPopupOpen(false);
+                    toast.success("Filters cleared");
+                  }}
+                  className="h-10 text-xs text-zinc-400 hover:text-white border border-[#2A2A2A] rounded-xl px-4"
+                >
+                  Reset
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content Layout */}
       {loading ? (
@@ -747,7 +843,8 @@ export function Home() {
                   {selectedEventForModal.joins > 0 && (
                     <div className="text-xs font-semibold text-zinc-300 bg-black/60 backdrop-blur-md border border-[#2A2A2A] px-2.5 py-1 rounded-lg flex items-center gap-1.5">
                       <Users size={12} className="text-[#c9ff00]" />
-                      <span>{selectedEventForModal.joins} Attending</span>
+                      <span className="sm:inline hidden">{selectedEventForModal.joins} Attending</span>
+                      <span className="inline sm:hidden">{selectedEventForModal.joins}</span>
                     </div>
                   )}
                 </div>

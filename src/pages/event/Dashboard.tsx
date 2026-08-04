@@ -1,7 +1,7 @@
 import { useOutletContext, Link } from 'react-router-dom';
 import { Event, TimelineItem, UserReferralInfo } from '@/src/types';
 import { useAuth } from '@/src/lib/AuthContext';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Fragment } from 'react';
 import { db } from '@/src/lib/db';
 import { Card, CardContent, CardHeader } from '@/src/components/ui/Card';
 import { 
@@ -119,18 +119,17 @@ export function Dashboard() {
 
   return (
     <div className="space-y-10 text-left">
-      {/* 1. Overview Cards */}
-      <div className={`grid grid-cols-1 ${isCreator ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6`}>
-        {cards.map(c => (
-          <Card key={c.title} className="flex items-center p-6 border border-[#2A2A2A] bg-[#131313] rounded-2xl shadow-xl">
-            <div className={`p-4 rounded-xl ${c.bg} ${c.color} mr-6 shrink-0`}>
-              <c.icon size={32} />
+      {/* 1. Compact Overview Bar */}
+      <div className="flex items-center justify-center sm:justify-start gap-5 px-5 py-3 border border-[#2A2A2A] bg-[#131313] rounded-xl shadow-sm w-full sm:w-auto sm:inline-flex">
+        {cards.map((c, idx) => (
+          <Fragment key={c.title}>
+            {idx > 0 && <div className="hidden sm:block h-4 w-[1px] bg-[#2A2A2A]" />}
+            <div className="flex items-center gap-2 justify-center py-1 sm:py-0" title={c.title}>
+              <c.icon size={16} className={`${c.color}`} />
+              <span className="text-sm font-bold text-zinc-400 block sm:hidden font-sans">{c.title}:</span>
+              <span className="text-sm font-mono font-extrabold text-white">{c.value}</span>
             </div>
-            <div>
-              <p className="text-sm font-medium text-zinc-500">{c.title}</p>
-              <h3 className="text-3xl font-sans font-bold text-white mt-1">{c.value}</h3>
-            </div>
-          </Card>
+          </Fragment>
         ))}
       </div>
 
