@@ -17,7 +17,7 @@ export function AppLayout() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -10 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
-            className="flex-1 w-full px-5 sm:px-8 md:px-10 lg:px-12 pt-28 pb-12 mx-auto max-w-7xl"
+            className="flex-1 w-full px-4 sm:px-6 md:px-8 lg:px-10 pt-24 pb-12 mx-auto max-w-[1536px]"
           >
             <Outlet />
           </motion.main>
