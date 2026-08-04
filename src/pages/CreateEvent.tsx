@@ -881,41 +881,58 @@ export function CreateEvent() {
             
             {/* Desktop Vertical Timeline */}
             <div className="hidden lg:block pr-6 border-r border-zinc-800/60">
-              <div className="space-y-1 relative pr-1">
-                {/* Continuous vertical timeline connector line */}
-                <div className="absolute left-[22px] top-4 bottom-4 w-[1px] bg-zinc-800/80 z-0" />
+              <div className="space-y-1 pr-1">
                 {WIZARD_STEPS.map((step, idx) => {
                   const Icon = step.icon;
                   const isActive = currentStep === step.id;
                   const isCompleted = currentStep > step.id;
 
                   return (
-                    <div key={step.id} className="relative flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => handleStepClick(step.id)}
-                        className={`w-full text-left flex items-center gap-3 p-2 rounded-xl transition-all relative z-10 cursor-pointer ${
+                    <div key={step.id} className="relative flex items-stretch">
+                      {/* Left Side: Segmented vertical lines and the circle icon */}
+                      <div className="flex flex-col items-center shrink-0 w-8 relative select-none">
+                        {/* Top Line Segment */}
+                        {idx > 0 ? (
+                          <div className={`w-[1px] flex-1 transition-all duration-300 ${isCompleted ? 'bg-[#c9ff00]/40' : 'bg-zinc-800/40'}`} />
+                        ) : (
+                          <div className="h-2" />
+                        )}
+
+                        {/* Circle Indicator */}
+                        <div className={`my-1 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 shrink-0 ${
                           isActive 
-                            ? 'bg-[#c9ff00]/5 border border-[#c9ff00]/15 text-white font-bold' 
-                            : 'hover:bg-zinc-900/50 text-zinc-400'
-                        }`}
-                      >
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition-all ${
-                          isActive 
-                            ? 'bg-[#c9ff00] text-black shadow-md shadow-[#c9ff00]/10' 
+                            ? 'bg-[#c9ff00] text-black shadow-md shadow-[#c9ff00]/20' 
                             : isCompleted 
-                            ? 'bg-[#c9ff00]/20 text-[#c9ff00] border border-[#c9ff00]/40' 
-                            : 'bg-[#141414] text-zinc-500 border border-[#262626]'
+                            ? 'bg-[#c9ff00]/10 text-[#c9ff00] border border-[#c9ff00]/30' 
+                            : 'bg-zinc-900/60 text-zinc-500 border border-zinc-800'
                         }`}>
                           {isCompleted ? <Check size={13} className="text-[#c9ff00]" /> : <Icon size={13} />}
                         </div>
 
+                        {/* Bottom Line Segment */}
+                        {idx < WIZARD_STEPS.length - 1 ? (
+                          <div className={`w-[1px] flex-1 transition-all duration-300 ${currentStep > step.id + 1 ? 'bg-[#c9ff00]/40' : 'bg-zinc-800/40'}`} />
+                        ) : (
+                          <div className="h-2" />
+                        )}
+                      </div>
+
+                      {/* Right Side: Interactive Button for the Step */}
+                      <button
+                        type="button"
+                        onClick={() => handleStepClick(step.id)}
+                        className={`flex-1 text-left flex items-center gap-2 py-2 px-3 rounded-xl transition-all duration-200 relative ml-2.5 cursor-pointer my-1 ${
+                          isActive 
+                            ? 'bg-[#c9ff00]/5 border border-[#c9ff00]/15 text-white font-bold' 
+                            : 'hover:bg-zinc-900/40 text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
                         <div className="min-w-0 flex-1">
-                          <span className={`text-xs block truncate ${isActive ? 'text-white font-bold' : isCompleted ? 'text-zinc-200' : 'text-zinc-400'}`}>
+                          <span className={`text-xs block truncate transition-colors ${isActive ? 'text-white font-bold' : isCompleted ? 'text-zinc-200' : 'text-zinc-400'}`}>
                             {step.title}
                           </span>
                         </div>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#c9ff00] animate-pulse shrink-0 ml-1" />}
+                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#c9ff00] animate-pulse shrink-0" />}
                       </button>
                     </div>
                   );

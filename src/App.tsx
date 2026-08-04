@@ -67,12 +67,12 @@ export default function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <PopupProvider>
-        <Toaster position="top-center" toastOptions={{ duration: 4000, style: { background: '#1e293b', color: '#fff' } }} />
-        <PWAInstallPrompt />
-        {isOffline && <Offline />}
-        <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
+        <PopupProvider>
+          <Toaster position="top-center" toastOptions={{ duration: 4000, style: { background: '#1e293b', color: '#fff' } }} />
+          <PWAInstallPrompt />
+          {isOffline && <Offline />}
           <Suspense fallback={<LoadingState />}>
             <Routes>
               <Route path="/welcome" element={<Landing />} />
@@ -99,8 +99,8 @@ export default function App() {
               </Route>
             </Routes>
           </Suspense>
-        </BrowserRouter>
-      </PopupProvider>
-    </AuthProvider>
+        </PopupProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
